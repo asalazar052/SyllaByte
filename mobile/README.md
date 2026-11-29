@@ -1,5 +1,9 @@
 # Welcome to your Expo app 👋
 
+To share a standalone iPhone build for free using AltStore Classic, follow the
+[iPhone sharing guide](./README-SHARING.md). It covers local builds, installation,
+weekly signing refreshes, and manually distributing updates.
+
 For physical iPhone and Android setup, follow the
 [project's device instructions](../README.md#running-on-a-physical-iphone).
 The app runs in **Expo Go**; start it with `npx expo start --go` and scan the QR
