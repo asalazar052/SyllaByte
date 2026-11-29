@@ -40,7 +40,7 @@ Once Expo starts:
 
 Make sure the emulator is configured and available.
 
-## Running on a physical iPhone (Might remove section)
+## Running on a physical iPhone
 
 ### Using Expo Go
 
