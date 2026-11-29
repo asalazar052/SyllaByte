@@ -125,7 +125,7 @@ function load(relative) {
 		if (specifier === '@/components/ui/app-text') return { AppText: 'Text' };
 		if (specifier === './client') return { db };
 		if (specifier === 'expo-file-system')
-			return { File, Directory, Paths: { document: 'documents' } };
+			return { File, Directory, Paths: { document: 'documents', cache: 'cache' } };
 		if (specifier === 'expo-sharing')
 			return {
 				isAvailableAsync: async () => true,
@@ -155,7 +155,7 @@ async function main() {
 	// A PDF that keeps its pages in a compressed object stream, which scanning the bytes can't count.
 	files.set('source.pdf', compressedPdf(3));
 	files.set('damaged.pdf', Buffer.from('%PDF-1.4\nOriginal syllabus bytes'));
-	const { PdfDocument } = load('src/features/syllabus/pdf-document.native.tsx');
+	const { PdfDocument } = load('src/features/syllabus-viewer/pdf-document.native.tsx');
 	assert.equal(pdfImports, 0, 'Route imports must not load native PDF dependencies');
 	assert.equal(
 		PdfDocument({ page: 1 }).type,
@@ -223,6 +223,91 @@ async function main() {
 		checksum: retained.checksum,
 		uploadedAt: selectedAt,
 	});
+	// Grading data is saved with new courses and can be edited without losing entered points.
+	const { parseGrading } = load('src/features/upload/parsing/grading.ts');
+	const grading = load('src/db/grading.ts');
+	const gradeDraft = {
+		...draft,
+		code: 'GRADE 101',
+		grading: parseGrading({
+			pages: [
+				{
+					page: 1,
+					text: 'Grading\nHomework 20%\nQuizzes 10%\nMidterm 30%\nFinal 40%',
+					spans: [],
+					status: 'readable',
+				},
+			],
+		}),
+	};
+	const gradeId = saveReviewedCourse(gradeDraft, {
+		filename: 'Grades.pdf',
+		storagePath: null,
+		bytes: 10,
+		pageCount: 1,
+		checksum: null,
+		uploadedAt: selectedAt,
+	});
+	let gradeRows = grading.gradingCategoriesQuery(gradeId).all();
+	assert.equal(gradeRows.length, 4, 'Upload must create calculator categories');
+	assert.equal(gradeRows[0].sourcePage, 1);
+	assert.equal(gradeRows[0].earned, null);
+	grading.saveScorePoints(gradeId, gradeRows[0].id, 14, 20);
+	assert.deepEqual(
+		grading
+			.gradingCategoriesQuery(gradeId)
+			.all()
+			.slice(0, 1)
+			.map((c) => [c.earned, c.possible]),
+		[[14, 20]],
+		'A completed pair is persisted together',
+	);
+	assert.throws(() => grading.saveScorePoints(gradeId, gradeRows[0].id, 14, 0));
+	assert.equal(
+		grading.gradingCategoriesQuery(gradeId).all()[0].possible,
+		20,
+		'Invalid pair cannot replace the prior score',
+	);
+
+	grading.saveCategoryPoints(gradeId, gradeRows[0].id, 'earned', 180);
+	grading.saveCategoryPoints(gradeId, gradeRows[0].id, 'possible', 200);
+	grading.saveCategoryPoints(gradeId, gradeRows[1].id, 'earned', 0);
+	grading.saveCategoryPoints(gradeId, gradeRows[1].id, 'possible', 100);
+	assert.throws(() => grading.saveCategoryPoints(gradeId, gradeRows[1].id, 'possible', 0));
+	assert.throws(() => grading.saveCategoryPoints(savedId, gradeRows[0].id, 'earned', 999));
+	gradeRows = grading.gradingCategoriesQuery(gradeId).all();
+	const edit = grading.gradingDraft(gradeRows);
+	edit.categories[0].name = 'Homework total';
+	edit.categories[0].weight = '25';
+	edit.categories[0].edited = true;
+	edit.categories[3].weight = '35';
+	grading.saveGrading(gradeId, edit);
+	let updated = grading.gradingCategoriesQuery(gradeId).all();
+	assert.equal(updated[0].id, gradeRows[0].id);
+	assert.equal(updated[0].earned, 180, 'Editing category weights must preserve earned points');
+	assert.equal(updated[0].possible, 200);
+	assert.equal(updated[1].earned, 0, 'Zero is a real score');
+	assert.equal(updated[0].weight, 2500);
+	assert.equal(updated[0].edited, true);
+	assert.throws(() =>
+		grading.saveGrading(gradeId, {
+			...edit,
+			categories: [edit.categories[0], edit.categories[0]],
+		}),
+	);
+	const trimmed = { ...edit, categories: edit.categories.slice(0, 3) };
+	grading.saveGrading(gradeId, trimmed);
+	assert.equal(grading.gradingCategoriesQuery(gradeId).all().length, 3);
+	assert.equal(grading.gradingCategoriesQuery(gradeId).all()[0].earned, 180);
+	grading.saveCategoryPoints(gradeId, updated[0].id, 'earned', null);
+	assert.equal(
+		grading.gradingCategoriesQuery(gradeId).all()[0].earned,
+		null,
+		'Clearing points persists as blank',
+	);
+	sqlite.prepare('DELETE FROM courses WHERE id=?').run(gradeId);
+	assert.equal(grading.gradingCategoriesQuery(gradeId).all().length, 0);
+	assert.equal(grading.gradingSchemeQuery(gradeId).all().length, 0);
 	const saved = sqlite
 		.prepare(
 			'SELECT f.type, f.filename, f.storage_path, f.uploaded_at, f.bytes, f.page_count, f.checksum, f.semester_id, c.semester_id AS course_semester FROM files f JOIN courses c ON c.id = f.course_id WHERE f.course_id = ?',
@@ -247,6 +332,54 @@ async function main() {
 		'Older course',
 		'Migration must preserve existing attachment paths',
 	);
+	// Real extracted courses are ordinary courses, and only included, resolved events are saved.
+	const { parseSyllabus } = load('src/features/upload/parsing/parse-syllabus.ts');
+	const parsed = parseSyllabus({
+		pages: [
+			{
+				page: 1,
+				text: 'BIO 111: Cell Biology\nSpring 2027\nQuiz 1 March 18 at 1 PM\nLab report March 20\nProject due week 6',
+				spans: [],
+				width: 612,
+				height: 792,
+				status: 'readable',
+				method: 'embedded',
+				warnings: [],
+				elapsedMs: 0,
+			},
+		],
+		pageCount: 1,
+		warnings: [],
+		elapsedMs: 0,
+	});
+	assert.equal(validateDraft(parsed.draft), null);
+	const parsedId = saveReviewedCourse(parsed.draft, {
+		filename: 'Cell Biology.pdf',
+		storagePath: name,
+		bytes: retained.bytes,
+		pageCount: 1,
+		checksum: retained.checksum,
+		uploadedAt: selectedAt,
+	});
+	assert.deepEqual(
+		{
+			...sqlite
+				.prepare('SELECT code, title, is_sample FROM courses WHERE id=?')
+				.get(parsedId),
+		},
+		{ code: 'BIO 111', title: 'Cell Biology', is_sample: 0 },
+	);
+	assert.deepEqual(
+		sqlite
+			.prepare('SELECT type, date FROM events WHERE course_id=? ORDER BY date')
+			.all(parsedId)
+			.map((row) => ({ ...row })),
+		[
+			{ type: 'quiz', date: '2027-03-18' },
+			{ type: 'lab_report', date: '2027-03-20' },
+		],
+	);
+
 	storage.removeSyllabus(name);
 	await assert.rejects(storage.resolveSyllabus(name), /could not be found/);
 	sqlite.close();

@@ -190,11 +190,11 @@ export function CoursesScreen() {
 			{extraction.phase !== 'idle' && file && !savedCourseId && (
 				<AppCard>
 					<AppText variant="heading">
-						{processing ? 'Syllabus processing' : 'Sample extraction ready'}
+						{processing ? 'Syllabus processing' : 'Extraction ready'}
 					</AppText>
 					<AppText className="text-sylla-muted">{file.name}</AppText>
 					<AppText variant="caption" className="text-sylla-brown">
-						Demo · Sample data
+						Ready for your review
 					</AppText>
 					<AppButton
 						label={processing ? 'View progress' : 'View extracted details'}

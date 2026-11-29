@@ -13,6 +13,7 @@ import {
 	savedDatesQuery,
 	savedMaterialsQuery,
 } from '@/db/queries';
+import { CourseGradeCard } from '@/features/grades/course-grade-card';
 import { MaterialList } from '@/features/materials/material-list';
 
 import { CourseIcon } from './course-icon';
@@ -56,6 +57,7 @@ export function CourseDetailScreen() {
 			) : (
 				<>
 					<CourseInformation course={course} />
+					<CourseGradeCard courseId={course.id} />
 					{course.reviewFields.length > 0 && (
 						<AppCard
 							className="border-sylla-peach bg-sylla-peach"

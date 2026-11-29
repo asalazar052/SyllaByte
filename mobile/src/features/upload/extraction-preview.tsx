@@ -4,7 +4,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppCard } from '@/components/ui/app-card';
 import { AppText } from '@/components/ui/app-text';
 
-import { processingStages } from './mock-extraction';
+import { processingStages } from './extraction-state';
 import { ReviewForm } from './review-form';
 import { useSyllabusPicker } from './syllabus-picker';
 
@@ -19,6 +19,12 @@ export function ExtractionPreview() {
 					{processingStages[current].label}…
 				</AppText>
 				<AppText className="text-sylla-muted">{processingStages[current].detail}</AppText>
+				{extraction.phase === 'reading' && extraction.progress && (
+					<AppText accessibilityLiveRegion="polite">
+						Page {extraction.progress.page} of {extraction.progress.pageCount}
+						{extraction.progress.stage === 'ocr' ? ' · Recognizing scanned text' : ''}
+					</AppText>
+				)}
 				{processingStages.map((stage, index) => (
 					<View key={stage.phase} className="flex-row items-center gap-3">
 						<AppText
@@ -37,7 +43,8 @@ export function ExtractionPreview() {
 					</View>
 				))}
 				<AppText variant="caption" className="text-sylla-muted">
-					You can return to Courses and check back here when it’s ready.
+					Keep SyllaByte open while reading. You can return to Courses and check back
+					here.
 				</AppText>
 				<AppButton label="Cancel extraction" onPress={cancelExtraction} />
 			</AppCard>

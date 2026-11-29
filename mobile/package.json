@@ -12,7 +12,12 @@
 		"db:generate": "drizzle-kit generate",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
-		"start:tunnel": "expo start --tunnel"
+		"start:tunnel": "expo start --tunnel",
+		"test:pdf-reader": "node scripts/test-pdf-reader.cjs",
+		"test:pdf-reader:apple": "xcrun swiftc -module-cache-path /tmp/syllabyte-swift-cache modules/syllabus-reader/ios/PdfReader.swift scripts/native-pdf-reader/main.swift -o /tmp/syllabyte-native-reader-test && /tmp/syllabyte-native-reader-test /tmp/syllabyte-pdf-fixtures",
+		"postinstall": "node scripts/patch-expo-jsi.cjs",
+		"test:course-extraction": "node scripts/test-course-extraction.cjs && node scripts/test-syllabus-accuracy.cjs",
+		"test:grades": "node scripts/test-grade-calculator.cjs && node scripts/test-score-entry.cjs && node scripts/test-score-navigation.cjs"
 	},
 	"dependencies": {
 		"@cantoo/pdf-lib": "^2.11.1",

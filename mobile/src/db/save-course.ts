@@ -4,11 +4,14 @@ import { SyllaColors } from '@/constants/theme';
 import { type CourseDraft, validateDraft } from '@/lib/review-draft';
 
 import { db } from './client';
+import { gradingValues } from './grading';
 import {
 	courseMaterials,
 	courses,
 	events,
 	files,
+	gradingCategories,
+	gradingSchemes,
 	officeHours,
 	professors,
 	semesters,
@@ -74,7 +77,7 @@ export function saveReviewedCourse(draft: CourseDraft, syllabus: SyllabusUpload)
 				location: nullable(draft.location),
 				icon: 'courses',
 				iconBackground: SyllaColors.paleBlue,
-				isSample: true,
+				isSample: false,
 			})
 			.returning({ id: courses.id })
 			.get();
@@ -108,7 +111,9 @@ export function saveReviewedCourse(draft: CourseDraft, syllabus: SyllabusUpload)
 					courseId: id,
 					title: item.title.trim(),
 					date: item.date,
-					type: /exam|midterm|final/i.test(item.title) ? 'exam' : 'assignment',
+					type:
+						item.eventType ??
+						(/exam|midterm|final/i.test(item.title) ? 'exam' : 'assignment'),
 					startTime: item.time
 						? Number(item.time.slice(0, 2)) * 60 + Number(item.time.slice(3))
 						: null,
@@ -118,6 +123,10 @@ export function saveReviewedCourse(draft: CourseDraft, syllabus: SyllabusUpload)
 			tx.insert(courseMaterials)
 				.values({ courseId: id, title: item.title.trim(), details: nullable(item.details) })
 				.run();
+		if (draft.grading.categories.length) {
+			tx.insert(gradingSchemes).values({ courseId: id, notes: draft.grading.notes }).run();
+			tx.insert(gradingCategories).values(gradingValues(id, draft.grading)).run();
+		}
 		return id;
 	});
 }

@@ -1,0 +1,25 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.syllabusreader'
+version = '1.0.0'
+
+android {
+  namespace 'expo.modules.syllabusreader'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+  }
+  sourceSets.androidTest.assets.srcDirs += ['../../../scripts/fixtures/pdf-reader']
+}
+
+dependencies {
+  // Match react-native-pdf; do not introduce another PDF engine or upgrade its native ABI.
+  implementation 'io.legere:pdfiumandroid:1.0.32'
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+  androidTestImplementation 'androidx.test:runner:1.6.2'
+  androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}
