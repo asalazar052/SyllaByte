@@ -1,8 +1,12 @@
+import { emptyAppearance } from '@/domain/course-appearance';
 import type { CourseDraft } from '@/domain/course-draft';
+import { emptyGrading } from '@/domain/grades/grade-math';
 
 // The made-up course the demo extraction "finds" in any PDF. Real extraction replaces it.
 export function createSampleDraft(): CourseDraft {
 	return {
+		appearance: emptyAppearance(),
+		grading: emptyGrading(),
 		code: 'CS 240',
 		title: 'Data Structures',
 		semester: 'Fall 2026',

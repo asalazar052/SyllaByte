@@ -11,8 +11,8 @@ import { SyllaColors } from '@/constants/theme';
 import { type CourseDetail, courseQuery } from '@/db/queries';
 import { useQuery } from '@/db/use-query';
 import { updateCourseAppearance } from '@/domain/commands';
+import { COURSE_COLOR_OPTIONS, COURSE_ICON_OPTIONS } from '@/domain/course-appearance';
 
-import { COURSE_COLOR_OPTIONS, COURSE_ICON_OPTIONS } from './course-appearance-options';
 import { CourseIcon } from './course-icon';
 
 const ICON_COLUMNS = 6;
@@ -49,15 +49,6 @@ function AppearanceForm({ course }: { course: CourseDetail }) {
 	const icon = course.icon;
 	const background = course.iconBackground;
 
-	// The color's darker partner becomes the course's color on the calendar.
-	function chooseColor(value: string) {
-		const option = COURSE_COLOR_OPTIONS.find((o) => o.value === value);
-		updateCourseAppearance(course.id, {
-			iconBackground: value,
-			accentColor: option?.accent ?? course.accentColor,
-		});
-	}
-
 	return (
 		<>
 			<View className="items-center py-2">
@@ -67,43 +58,35 @@ function AppearanceForm({ course }: { course: CourseDetail }) {
 				<AppText variant="eyebrow" className="text-sylla-blue">
 					ICON
 				</AppText>
-				<Grid
-					columns={ICON_COLUMNS}
-					items={COURSE_ICON_OPTIONS.map((option) => option.name)}
-				>
-					{(name) => {
-						const label =
-							COURSE_ICON_OPTIONS.find((o) => o.name === name)?.label ?? name;
-						return (
-							<Choice
-								label={label}
-								selected={name === icon}
-								onPress={() => updateCourseAppearance(course.id, { icon: name })}
-								fill={background}
-							>
-								<AppIcon name={name} size={24} tintColor={SyllaColors.navy} />
-							</Choice>
-						);
-					}}
+				<Grid columns={ICON_COLUMNS} items={COURSE_ICON_OPTIONS}>
+					{(option) => (
+						<Choice
+							label={option.label}
+							selected={option.name === icon}
+							onPress={() => updateCourseAppearance(course.id, { icon: option.name })}
+							fill={background}
+						>
+							<AppIcon name={option.name} size={24} tintColor={SyllaColors.navy} />
+						</Choice>
+					)}
 				</Grid>
 			</View>
 			<View className="gap-3">
 				<AppText variant="eyebrow" className="text-sylla-blue">
 					COLOR
 				</AppText>
-				<Grid columns={COLOR_COLUMNS} items={COURSE_COLOR_OPTIONS.map((o) => o.value)}>
-					{(value) => {
-						const label =
-							COURSE_COLOR_OPTIONS.find((o) => o.value === value)?.label ?? value;
-						return (
-							<Choice
-								label={label}
-								selected={value === background}
-								onPress={() => chooseColor(value)}
-								fill={value}
-							/>
-						);
-					}}
+				<Grid columns={COLOR_COLUMNS} items={COURSE_COLOR_OPTIONS}>
+					{(option) => (
+						<Choice
+							label={option.label}
+							selected={option.background === background}
+							// The color's darker partner becomes the course's color on the calendar.
+							onPress={() =>
+								updateCourseAppearance(course.id, { color: option.name })
+							}
+							fill={option.background}
+						/>
+					)}
 				</Grid>
 			</View>
 		</>
@@ -117,7 +100,7 @@ function Grid<T>({
 	children,
 }: {
 	columns: number;
-	items: T[];
+	items: readonly T[];
 	children: (item: T) => ReactNode;
 }) {
 	const rows: T[][] = [];

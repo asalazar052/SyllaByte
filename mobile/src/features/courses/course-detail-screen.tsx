@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { AppCard } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { goBackOr, PageHeader } from '@/components/ui/page-header';
 import { Screen } from '@/components/ui/screen';
 import {
 	courseQuery,
@@ -13,11 +12,12 @@ import {
 	savedMaterialsQuery,
 } from '@/db/queries';
 import { useQuery } from '@/db/use-query';
+import { CourseGradeCard } from '@/features/grades';
 import { MaterialList } from '@/features/materials';
 
+import { CourseHeader } from './course-header';
 import { CourseInformation } from './course-information';
 import { DeleteCourseAction } from './delete-course-action';
-import { EditableCourseIcon } from './editable-course-icon';
 import { ImportantDatesList } from './important-dates-list';
 import { SyllabusAttachment } from './syllabus-attachment';
 
@@ -32,21 +32,7 @@ export function CourseDetailScreen() {
 	const hasResources = dates.length > 0 || materials.length > 0;
 	return (
 		<Screen>
-			<PageHeader
-				parent={course ? `COURSES / ${course.code}` : 'COURSES'}
-				backLabel="Back to courses"
-				onBack={() => goBackOr('/courses')}
-				title={course?.title}
-				accessory={
-					course && (
-						<EditableCourseIcon
-							courseId={course.id}
-							icon={course.icon}
-							background={course.iconBackground}
-						/>
-					)
-				}
-			/>
+			<CourseHeader key={courseId} course={course} />
 			{updatedAt === undefined ? null : !course ? (
 				<AppCard>
 					<AppText variant="heading">Course not found</AppText>
@@ -55,6 +41,7 @@ export function CourseDetailScreen() {
 			) : (
 				<>
 					<CourseInformation course={course} />
+					<CourseGradeCard courseId={course.id} />
 					{course.reviewFields.length > 0 && (
 						<AppCard
 							className="border-sylla-peach bg-sylla-peach"

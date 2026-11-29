@@ -9,7 +9,11 @@ import m0004 from './0004_settings.sql';
 import m0005 from './0005_files.sql';
 import m0006 from './0006_shallow_ogun.sql';
 import m0007 from './0007_files_and_event_reminders.sql';
-import m0008 from './0008_notifications.sql';
+import m0008 from './0008_grading.sql';
+import m0009 from './0009_grade_target.sql';
+import m0010 from './0010_course_colors.sql';
+import m0011 from './0011_grade_entries.sql';
+import m0012 from './0012_notifications.sql';
 
   export default {
     journal,
@@ -22,7 +26,11 @@ m0004,
 m0005,
 m0006,
 m0007,
-m0008
+m0008,
+m0009,
+m0010,
+m0011,
+m0012
     }
   }
   

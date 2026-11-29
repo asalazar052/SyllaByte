@@ -13,6 +13,12 @@ import {
 } from '@/db/schema';
 import { removeSyllabus } from '@/lib/syllabus-storage';
 
+import {
+	COURSE_COLOR_OPTIONS,
+	type CourseAppearance,
+	isCourseColor,
+	isCourseSymbol,
+} from '../course-appearance';
 import { catchUpReminders } from './notifications';
 
 type CourseEdit = Pick<
@@ -26,12 +32,28 @@ export function updateCourse(id: number, values: CourseEdit) {
 	db.update(courses).set(values).where(eq(courses.id, id)).run();
 }
 
-// Changes how a course looks: its icon, the color behind it, and its color on the calendar.
-export function updateCourseAppearance(
-	id: number,
-	values: Partial<Pick<typeof courses.$inferInsert, 'icon' | 'iconBackground' | 'accentColor'>>,
-) {
-	db.update(courses).set(values).where(eq(courses.id, id)).run();
+// Changes how a course looks: its icon, and the color behind it with its darker partner on the calendar. A
+// choice left null keeps what the course has.
+export function updateCourseAppearance(id: number, choice: Partial<CourseAppearance>) {
+	const { icon = null, color = null } = choice;
+	if ((icon !== null && !isCourseSymbol(icon)) || (color !== null && !isCourseColor(color)))
+		throw new Error('Choose an available course symbol and color.');
+	const option = COURSE_COLOR_OPTIONS.find((o) => o.name === color);
+	const changes = {
+		...(icon !== null ? { icon } : {}),
+		...(option ? { accentColor: option.accent, iconBackground: option.background } : {}),
+	};
+	if (Object.keys(changes).length === 0) return;
+	const result = db.update(courses).set(changes).where(eq(courses.id, id)).run();
+	if (result.changes !== 1) throw new Error('This course is no longer available.');
+}
+
+export function updateCourseTitle(id: number, title: string) {
+	const trimmed = title.trim();
+	if (!trimmed || trimmed.length > 200)
+		throw new Error('Enter a title between 1 and 200 characters.');
+	const result = db.update(courses).set({ title: trimmed }).where(eq(courses.id, id)).run();
+	if (result.changes !== 1) throw new Error('This course is no longer available.');
 }
 
 export function updateProfessor(id: number, values: ProfessorEdit) {

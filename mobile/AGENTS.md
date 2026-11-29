@@ -44,7 +44,7 @@ How data moves:
 - **Rules about event types** (labels, which are due or important) are in `domain/event-types.ts`.
 - **The device** (notification permission) is reached from the domain through `domain/ports.ts`, which `app/_layout.tsx` fills in.
 
-Course extraction is meant to be swappable. `CourseDraft` (`domain/course-draft.ts`) is the hand-off: whatever reads a syllabus (today the demo in `features/upload/mock-extraction.ts` and `sample-draft.ts`) produces one, and `saveSyllabusCourse` saves a reviewed one without caring where it came from.
+Course extraction is meant to be swappable. `CourseDraft` (`domain/course-draft.ts`) is the hand-off: whatever reads a syllabus (today `features/upload/extract-course.ts`, which reads the PDF through `features/pdf-reader` and hands its text to the rules in `domain/extraction`) produces one, and `saveSyllabusCourse` saves a reviewed one without caring where it came from.
 
 Database changes: edit `src/db/schema.ts`, then run `npx drizzle-kit generate --name <what-changed>`. If new data is needed for the app to be usable, add it to `src/db/seed.ts`.
 

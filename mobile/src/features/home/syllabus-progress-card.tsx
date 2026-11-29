@@ -19,7 +19,9 @@ export function SyllabusProgressCard() {
 	const title = ready ? 'Your syllabus is ready to review' : stage.label;
 	const detail = ready
 		? file.name
-		: `${file.name} · Step ${step + 1} of ${processingStages.length}`;
+		: extraction.phase === 'reading' && extraction.progress?.pageCount
+			? `${file.name} · Page ${extraction.progress.page} of ${extraction.progress.pageCount}`
+			: `${file.name} · Step ${step + 1} of ${processingStages.length}`;
 	return (
 		<Pressable
 			accessibilityRole="button"

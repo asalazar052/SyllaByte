@@ -1,12 +1,13 @@
 import { and, eq, sql } from 'drizzle-orm';
 
-import { SyllaColors } from '@/constants/theme';
 import { db } from '@/db/client';
 import {
 	courseMaterials,
 	courses,
 	events,
 	files,
+	gradingCategories,
+	gradingSchemes,
 	officeHours,
 	professors,
 	semesters,
@@ -14,8 +15,10 @@ import {
 import { orNull } from '@/lib/input';
 import { removeSyllabus, retainSyllabus } from '@/lib/syllabus-storage';
 
+import { resolveCourseAppearance } from '../course-appearance';
 import { type CourseDraft, validateDraft } from '../course-draft';
 import { inferEventType } from '../event-types';
+import { gradingValues } from '../grades/grading-draft';
 import { recordNotification } from '../notifications/record';
 import { syllabusText } from '../notifications/text';
 import { ports } from '../ports';
@@ -110,6 +113,16 @@ function insertCourse(draft: CourseDraft, syllabus: SyllabusUpload) {
 			.values({ name: orNull(draft.professorName), email: orNull(draft.professorEmail) })
 			.returning()
 			.get();
+		const appearance = resolveCourseAppearance(
+			draft.code,
+			draft.title,
+			draft.appearance,
+			tx
+				.select({ accentColor: courses.accentColor })
+				.from(courses)
+				.where(eq(courses.semesterId, semester.id))
+				.all(),
+		);
 		const { id } = tx
 			.insert(courses)
 			.values({
@@ -122,9 +135,8 @@ function insertCourse(draft: CourseDraft, syllabus: SyllabusUpload) {
 				startTime: draft.startTime,
 				endTime: draft.endTime,
 				location: orNull(draft.location),
-				icon: 'courses',
-				iconBackground: SyllaColors.paleBlue,
-				isSample: true,
+				...appearance,
+				isSample: false,
 			})
 			.returning({ id: courses.id })
 			.get();
@@ -168,7 +180,7 @@ function insertCourse(draft: CourseDraft, syllabus: SyllabusUpload) {
 					courseId: id,
 					title: item.title.trim(),
 					date: item.date,
-					type: inferEventType(item.title),
+					type: item.eventType ?? inferEventType(item.title),
 					startTime: item.time
 						? Number(item.time.slice(0, 2)) * 60 + Number(item.time.slice(3))
 						: null,
@@ -178,6 +190,10 @@ function insertCourse(draft: CourseDraft, syllabus: SyllabusUpload) {
 			tx.insert(courseMaterials)
 				.values({ courseId: id, title: item.title.trim(), details: orNull(item.details) })
 				.run();
+		if (draft.grading.categories.length) {
+			tx.insert(gradingSchemes).values({ courseId: id, notes: draft.grading.notes }).run();
+			tx.insert(gradingCategories).values(gradingValues(id, draft.grading)).run();
+		}
 		return { courseId: id, dateCount };
 	});
 }

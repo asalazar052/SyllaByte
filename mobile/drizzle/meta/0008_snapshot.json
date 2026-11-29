@@ -1,38 +1,9 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "8b2a6823-379c-40bd-8d70-2a4c49319806",
+  "id": "c9d58a39-6a8b-45f7-a8e5-4b3a2bbc10f4",
   "prevId": "79f320f3-06cc-4f81-bc0a-580046b0be9e",
   "tables": {
-    "app_state": {
-      "name": "app_state",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "notifications_checked_at": {
-          "name": "notifications_checked_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "app_state_single_row": {
-          "name": "app_state_single_row",
-          "value": "\"app_state\".\"id\" = 1"
-        }
-      }
-    },
     "course_materials": {
       "name": "course_materials",
       "columns": {
@@ -536,8 +507,8 @@
         }
       }
     },
-    "notifications": {
-      "name": "notifications",
+    "grading_categories": {
+      "name": "grading_categories",
       "columns": {
         "id": {
           "name": "id",
@@ -546,103 +517,136 @@
           "notNull": true,
           "autoincrement": true
         },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "dedupe_key": {
-          "name": "dedupe_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "event_type": {
-          "name": "event_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "course_id": {
           "name": "course_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
-        "created_at": {
-          "name": "created_at",
+        "position": {
+          "name": "position",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "read_at": {
-          "name": "read_at",
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "weight": {
+          "name": "weight",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "earned": {
+          "name": "earned",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "possible": {
+          "name": "possible",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source_page": {
+          "name": "source_page",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source_text": {
+          "name": "source_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "edited": {
+          "name": "edited",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {
-        "notifications_dedupe_key_unique": {
-          "name": "notifications_dedupe_key_unique",
+        "grading_categories_course_idx": {
+          "name": "grading_categories_course_idx",
           "columns": [
-            "dedupe_key"
-          ],
-          "isUnique": true
-        },
-        "notifications_created_at_idx": {
-          "name": "notifications_created_at_idx",
-          "columns": [
-            "created_at"
+            "course_id"
           ],
           "isUnique": false
         }
       },
       "foreignKeys": {
-        "notifications_event_id_events_id_fk": {
-          "name": "notifications_event_id_events_id_fk",
-          "tableFrom": "notifications",
-          "tableTo": "events",
+        "grading_categories_course_id_courses_id_fk": {
+          "name": "grading_categories_course_id_courses_id_fk",
+          "tableFrom": "grading_categories",
+          "tableTo": "courses",
           "columnsFrom": [
-            "event_id"
+            "course_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "grading_weight": {
+          "name": "grading_weight",
+          "value": "\"grading_categories\".\"weight\" between 1 and 10000"
         },
-        "notifications_course_id_courses_id_fk": {
-          "name": "notifications_course_id_courses_id_fk",
-          "tableFrom": "notifications",
+        "grading_earned": {
+          "name": "grading_earned",
+          "value": "\"grading_categories\".\"earned\" between 0 and 1000000000"
+        },
+        "grading_possible": {
+          "name": "grading_possible",
+          "value": "\"grading_categories\".\"possible\" > 0 and \"grading_categories\".\"possible\" <= 1000000000"
+        }
+      }
+    },
+    "grading_schemes": {
+      "name": "grading_schemes",
+      "columns": {
+        "course_id": {
+          "name": "course_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "grading_schemes_course_id_courses_id_fk": {
+          "name": "grading_schemes_course_id_courses_id_fk",
+          "tableFrom": "grading_schemes",
           "tableTo": "courses",
           "columnsFrom": [
             "course_id"

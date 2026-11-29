@@ -10,6 +10,8 @@ import { saveOfficeHours, updateCourse, updateProfessor } from '@/domain/command
 import { formatTimeRange, joinParts } from '@/lib/format';
 import { EMAIL, orNull } from '@/lib/input';
 
+import { ProfessorContact } from './professor-contact';
+
 const TIME_ORDER = 'The end time must be after the start time.';
 
 export function CourseInformation({ course }: { course: CourseDetail }) {
@@ -77,6 +79,13 @@ export function CourseInformation({ course }: { course: CourseDetail }) {
 						icon="user"
 						title={professor.name ?? undefined}
 						subtitle={professor.email ?? undefined}
+						displayContent={
+							<ProfessorContact
+								key={`${professor.id}:${professor.email}`}
+								name={professor.name}
+								email={professor.email}
+							/>
+						}
 						placeholder="Add professor details"
 						editLabel="Edit professor name and email"
 						values={{ name: professor.name ?? '', email: professor.email ?? '' }}

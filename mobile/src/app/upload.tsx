@@ -45,6 +45,13 @@ export default function Upload() {
 						</AppText>
 					</View>
 				)}
+				{__DEV__ && file && (
+					<AppButton
+						label="Preview PDF reader"
+						disabled={picking || processing || saving}
+						onPress={() => router.push('/reader-preview')}
+					/>
+				)}
 				{file && extraction.phase === 'idle' && (
 					<AppButton
 						label="Extract course details"
@@ -92,8 +99,8 @@ export default function Upload() {
 					</AppText>
 				)}
 				<AppText variant="caption" className="text-sylla-brown">
-					Demo workflow · Uploading and extraction are simulated. Your PDF stays on your
-					device and the results use sample data.
+					Your PDF is processed on your device. Review the extracted details before adding
+					your course.
 				</AppText>
 			</AppCard>
 			{file && <ExtractionPreview />}

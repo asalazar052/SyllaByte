@@ -1,0 +1,7 @@
+{
+	"name": "syllabus-reader",
+	"version": "1.0.0",
+	"private": true,
+	"description": "Local PDF text and OCR reader for SyllaByte",
+	"license": "MIT"
+}

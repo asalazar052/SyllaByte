@@ -9,6 +9,8 @@ import {
 	courses,
 	events,
 	files,
+	gradingCategories,
+	gradingSchemes,
 	notifications,
 	officeHours,
 	professors,
@@ -201,3 +203,13 @@ export const unreadNotificationsQuery = () =>
 		.where(isNull(notifications.readAt))
 		.limit(1);
 export type NotificationRow = Awaited<ReturnType<typeof notificationsQuery>>[number];
+
+export const gradingCategoriesQuery = (courseId: number) =>
+	db
+		.select()
+		.from(gradingCategories)
+		.where(eq(gradingCategories.courseId, courseId))
+		.orderBy(asc(gradingCategories.position));
+export const gradingSchemeQuery = (courseId: number) =>
+	db.select().from(gradingSchemes).where(eq(gradingSchemes.courseId, courseId));
+export type SavedGradingCategory = typeof gradingCategories.$inferSelect;

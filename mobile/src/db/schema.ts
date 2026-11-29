@@ -4,6 +4,7 @@ import {
 	check,
 	index,
 	integer,
+	real,
 	sqliteTable,
 	text,
 	uniqueIndex,
@@ -271,6 +272,44 @@ export const courseMaterials = sqliteTable('course_materials', {
 	title: text('title').notNull(),
 	details: text('details'),
 });
+
+export const gradingSchemes = sqliteTable('grading_schemes', {
+	courseId: integer('course_id')
+		.primaryKey()
+		.references(() => courses.id, { onDelete: 'cascade' }),
+	notes: text('notes', { mode: 'json' }).$type<string[]>().notNull().default([]),
+	// Numeric target only: a syllabus letter-grade scale is not assumed.
+	target: integer('target').notNull().default(9000),
+});
+
+export const gradingCategories = sqliteTable(
+	'grading_categories',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		courseId: integer('course_id')
+			.notNull()
+			.references(() => courses.id, { onDelete: 'cascade' }),
+		position: integer('position').notNull(),
+		name: text('name').notNull(),
+		// Integer hundredths of a percent. Null denotes a weight requiring correction.
+		weight: integer('weight'),
+		earned: real('earned'),
+		possible: real('possible'),
+		entries: text('entries', { mode: 'json' })
+			.$type<import('@/domain/grades/score-entries').ScoreEntry[]>()
+			.notNull()
+			.default([]),
+		sourcePage: integer('source_page'),
+		sourceText: text('source_text'),
+		edited: integer('edited', { mode: 'boolean' }).notNull().default(false),
+	},
+	(table) => [
+		index('grading_categories_course_idx').on(table.courseId),
+		check('grading_weight', sql`${table.weight} between 1 and 10000`),
+		check('grading_earned', sql`${table.earned} between 0 and 1000000000`),
+		check('grading_possible', sql`${table.possible} > 0 and ${table.possible} <= 1000000000`),
+	],
+);
 
 export const professorsRelations = relations(professors, ({ many }) => ({
 	courses: many(courses),
