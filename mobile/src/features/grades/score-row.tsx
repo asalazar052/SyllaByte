@@ -1,12 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { TextField } from '@/components/ui/text-field';
-import { type SavedGradingCategory, saveScorePoints } from '@/db/grading';
+import { type SavedGradingCategory, saveScoreEntries } from '@/db/grading';
 
 import { parsePoints } from './grade-math';
+import { type ScoreEntry } from './score-entries';
 
+type EntryDraft = { id: string; name: string; earned: string; possible: string };
+function initialEntries(category: SavedGradingCategory): EntryDraft[] {
+	const entries = category.entries?.length
+		? category.entries
+		: category.earned !== null || category.possible !== null
+			? [
+					{
+						id: 'previous',
+						name: 'Previous total',
+						earned: category.earned,
+						possible: category.possible,
+					},
+				]
+			: [];
+	return entries.map((entry) => ({
+		...entry,
+		earned: entry.earned === null ? '' : String(entry.earned),
+		possible: entry.possible === null ? '' : String(entry.possible),
+	}));
+}
 export function ScoreRow({
 	category,
 	onInvalid,
@@ -18,44 +40,51 @@ export function ScoreRow({
 	onDirty: (id: number, dirty: boolean) => void;
 	registerCommit: (id: number, commit: (() => boolean) | null) => void;
 }) {
-	const [points, setPoints] = useState({
-		earned: category.earned === null ? '' : String(category.earned),
-		possible: category.possible === null ? '' : String(category.possible),
-	});
-	const latestPoints = useRef(points);
+	const [entries, setEntries] = useState(() => initialEntries(category));
+	const latest = useRef(entries);
+	const sequence = useRef(0);
 	const [error, setError] = useState<string>();
-	function change(field: 'earned' | 'possible', text: string) {
-		const next = { ...latestPoints.current, [field]: text };
-		latestPoints.current = next;
-		setPoints(next);
+	function change(id: string, field: 'name' | 'earned' | 'possible', text: string) {
+		const next = latest.current.map((entry) =>
+			entry.id === id ? { ...entry, [field]: text } : entry,
+		);
+		latest.current = next;
+		setEntries(next);
 		setError(undefined);
 		onDirty(category.id, true);
 	}
-	function finish() {
-		const current = latestPoints.current;
-		const earned = current.earned.trim() ? parsePoints(current.earned) : null;
-		const possible = current.possible.trim() ? parsePoints(current.possible) : null;
-		let message =
-			current.earned.trim() && earned === null
-				? 'Enter earned points of zero or more.'
-				: current.possible.trim() && (possible === null || possible === 0)
-					? 'Possible points must be above zero.'
-					: undefined;
+	function finish(next = latest.current) {
+		const parsed: ScoreEntry[] = [];
+		let message: string | undefined;
+		for (const entry of next) {
+			const earned = entry.earned.trim() ? parsePoints(entry.earned) : null;
+			const possible = entry.possible.trim() ? parsePoints(entry.possible) : null;
+			if (!entry.name.trim()) message = 'Give every entry a name.';
+			else if (entry.earned.trim() && earned === null)
+				message = `${entry.name}: enter earned points of zero or more.`;
+			else if (entry.possible.trim() && (possible === null || possible === 0))
+				message = `${entry.name}: possible points must be above zero.`;
+			if (message) break;
+			parsed.push({ id: entry.id, name: entry.name.trim(), earned, possible });
+		}
 		if (!message) {
 			try {
-				saveScorePoints(category.courseId, category.id, earned, possible);
+				saveScoreEntries(category.courseId, category.id, parsed);
 			} catch {
-				message = 'Could not save points. Edit this value to retry.';
+				message = 'Could not save entries. Check the points and try again.';
 			}
 		}
 		setError(message);
 		onInvalid(category.id, !!message);
 		onDirty(category.id, !!message);
+		if (!message) {
+			latest.current = next;
+			setEntries(next);
+		}
 		return !message;
 	}
-	// Done explicitly commits the latest text, without depending on native blur event order.
 	useEffect(() => {
-		registerCommit(category.id, finish);
+		registerCommit(category.id, () => finish());
 		return () => registerCommit(category.id, null);
 	});
 	const percentage =
@@ -72,40 +101,84 @@ export function ScoreRow({
 					{category.weight === null ? 'Set weight' : `${category.weight / 100}% weight`}
 				</AppText>
 			</View>
-			<View className="flex-row items-end gap-3">
-				<View className="flex-1">
+			{entries.map((entry) => (
+				<View key={entry.id} className="gap-3 rounded-small bg-sylla-background p-3">
 					<TextField
-						label="Earned points"
-						accessibilityLabel={`Earned points · ${category.name}`}
-						keyboardType="decimal-pad"
-						value={points.earned}
-						maxLength={16}
-						onChangeText={(text) => change('earned', text)}
-						onEndEditing={finish}
+						label="Entry name"
+						accessibilityLabel={`Entry name · ${category.name}`}
+						value={entry.name}
+						maxLength={120}
+						onChangeText={(text) => change(entry.id, 'name', text)}
+						onEndEditing={() => finish()}
 					/>
+					<View className="flex-row items-end gap-3">
+						<View className="min-w-0 flex-1">
+							<TextField
+								label="Earned points"
+								accessibilityLabel={`Earned points · ${entry.name} · ${category.name}`}
+								keyboardType="decimal-pad"
+								value={entry.earned}
+								maxLength={16}
+								onChangeText={(text) => change(entry.id, 'earned', text)}
+								onEndEditing={() => finish()}
+							/>
+						</View>
+						<AppText className="pb-3 text-sylla-muted">/</AppText>
+						<View className="min-w-0 flex-1">
+							<TextField
+								label="Possible points"
+								accessibilityLabel={`Possible points · ${entry.name} · ${category.name}`}
+								keyboardType="decimal-pad"
+								value={entry.possible}
+								maxLength={16}
+								onChangeText={(text) => change(entry.id, 'possible', text)}
+								onEndEditing={() => finish()}
+							/>
+						</View>
+					</View>
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel={`Remove ${entry.name} from ${category.name}`}
+						className="min-h-11 justify-center self-end px-2"
+						onPress={() =>
+							finish(latest.current.filter((item) => item.id !== entry.id))
+						}
+					>
+						<AppText variant="action" className="text-sylla-danger">
+							Remove entry
+						</AppText>
+					</Pressable>
 				</View>
-				<AppText className="pb-3 text-sylla-muted">/</AppText>
-				<View className="flex-1">
-					<TextField
-						label="Possible points"
-						accessibilityLabel={`Possible points · ${category.name}`}
-						keyboardType="decimal-pad"
-						value={points.possible}
-						maxLength={16}
-						onChangeText={(text) => change('possible', text)}
-						onEndEditing={finish}
-					/>
-				</View>
-			</View>
+			))}
+			<AppButton
+				label="Add entry"
+				variant="secondary"
+				disabled={entries.length >= 500}
+				onPress={() => {
+					if (!finish()) return;
+					const entry = {
+						id: `entry-${Date.now()}-${++sequence.current}`,
+						name: `${category.name} ${latest.current.length + 1}`,
+						earned: '',
+						possible: '',
+					};
+					finish([...latest.current, entry]);
+				}}
+			/>
 			{error ? (
-				<AppText variant="caption" accessibilityRole="alert" className="text-sylla-brown">
+				<AppText variant="caption" accessibilityRole="alert" className="text-sylla-danger">
 					{error}
 				</AppText>
 			) : (
 				<AppText variant="caption" className="text-sylla-muted">
 					{percentage === null
-						? 'Enter both values to include this category.'
-						: `Category score: ${percentage}%`}
+						? 'Add an entry with earned and possible points to score this category.'
+						: `Total: ${category.earned} / ${category.possible} · Category score: ${percentage}%`}
+				</AppText>
+			)}
+			{entries.some((entry) => !entry.earned.trim() || !entry.possible.trim()) && (
+				<AppText variant="caption" className="text-sylla-muted">
+					Entries need both point values to count toward the total.
 				</AppText>
 			)}
 		</View>

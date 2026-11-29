@@ -78,7 +78,7 @@ export function GradingEditor({
 						}
 						className="min-h-11 justify-center self-end px-2"
 					>
-						<AppText variant="caption" className="text-sylla-brown">
+						<AppText variant="caption" className="text-sylla-danger">
 							Remove category
 						</AppText>
 					</Pressable>
@@ -97,6 +97,7 @@ export function GradingEditor({
 			))}
 			<AppButton
 				label="Add category"
+				variant="secondary"
 				disabled={disabled || value.categories.length >= 50}
 				onPress={() =>
 					onChange({

@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 
 const icons = {
+	globe: require('@/assets/icons/globe.svg'),
 	calculator: require('@/assets/icons/calculator.svg'),
 	'external-link': require('@/assets/icons/external-link.svg'),
 	ellipsis: require('@/assets/icons/ellipsis.svg'),

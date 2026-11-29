@@ -1,0 +1,1 @@
+ALTER TABLE `grading_schemes` ADD `target` integer DEFAULT 9000 NOT NULL;

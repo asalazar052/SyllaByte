@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { load, document, page } = require('./test-course-extraction.cjs');
 const { parseGrading } = load('src/features/upload/parsing/grading');
-const { calculateGrade, gradingProblem, parseWeight, parsePoints } = load(
+const { calculateTarget, calculateGrade, gradingProblem, parseWeight, parsePoints } = load(
 	'src/features/grades/grade-math',
 );
 const parse = (text) => parseGrading(document(text));
@@ -90,6 +90,55 @@ for (const value of ['0', '-1', '101', 'NaN', '1e2', '1.234'])
 assert.equal(parsePoints('0'), 0);
 assert.equal(parsePoints('2,5'), 2.5);
 for (const value of ['', '-1', 'NaN', '1e9', 'Infinity']) assert.equal(parsePoints(value), null);
+// Target scenarios use entered category averages as fixed contributions.
+const example = [
+	{ weight: 2000, earned: 180, possible: 200 },
+	{ weight: 1000, earned: 85, possible: 100 },
+	{ weight: 4000, earned: null, possible: null },
+	{ weight: 3000, earned: null, possible: null },
+];
+let target = calculateTarget(example, 90);
+assert.equal(target.status, 'needed');
+assert.equal(target.required.toFixed(1), '90.7');
+assert.equal(target.remainingWeight, 7000);
+assert.equal(calculateTarget([{ weight: 10000, earned: null, possible: null }], 90).required, 90);
+assert.equal(
+	calculateTarget(
+		[
+			{ weight: 5000, earned: 0, possible: 100 },
+			{ weight: 5000, earned: null, possible: null },
+		],
+		90,
+	).status,
+	'unreachable',
+);
+assert.equal(
+	calculateTarget(
+		[
+			{ weight: 9000, earned: 100, possible: 100 },
+			{ weight: 1000, earned: null, possible: null },
+		],
+		80,
+	).status,
+	'secured',
+);
+assert.deepEqual(calculateTarget([{ weight: 10000, earned: 90, possible: 100 }], 90), {
+	status: 'complete',
+	reached: true,
+});
+assert.deepEqual(calculateTarget([{ weight: 10000, earned: 89.99, possible: 100 }], 90), {
+	status: 'complete',
+	reached: false,
+});
+assert.equal(
+	calculateTarget([{ weight: 9000, earned: null, possible: null }], 90).status,
+	'invalid-weights',
+);
+assert.equal(calculateTarget(example, 101).status, 'invalid-target');
+assert.equal(calculateTarget(example, NaN).status, 'invalid-target');
+assert.equal(calculateTarget(example, 0).status, 'secured');
+assert.equal(calculateTarget([{ weight: 10000, earned: null, possible: 10 }], 75).required, 75);
+
 // Optional local diagnostic against original PDFKit output; source PDFs remain outside the repo.
 if (process.argv[2]) {
 	const r = parseGrading(JSON.parse(fs.readFileSync(process.argv[2])));

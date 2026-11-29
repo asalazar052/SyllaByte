@@ -14,6 +14,7 @@ import { requestReminderPermission } from '@/features/reminders/reminders';
 import { clockToMinutes, dateToIso, isoToDate, minutesToClock } from '@/lib/format';
 import type { CourseDraft } from '@/lib/review-draft';
 
+import { CourseAppearancePicker } from './course-appearance-picker';
 import { SemesterField } from './semester-field';
 import { SourceNote } from './source-note';
 import { useSyllabusPicker } from './syllabus-picker';
@@ -114,6 +115,14 @@ export function ReviewForm() {
 					/>
 					<SourceNote source={extraction.result?.sources.semester} />
 				</AppCard>
+				<CourseAppearancePicker
+					code={draft.code}
+					title={draft.title}
+					semesterName={draft.semester}
+					value={draft.appearance}
+					onChange={(appearance) => update('appearance', appearance)}
+					disabled={saving}
+				/>
 				<AppCard>
 					<AppText variant="heading">Course details · Optional</AppText>
 					<Check

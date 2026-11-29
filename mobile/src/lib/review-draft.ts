@@ -1,6 +1,13 @@
 import type { EventType } from '@/db/schema';
 import { emptyGrading, type GradingDraft } from '@/features/grades/grade-math';
 
+import {
+	type CourseAppearance,
+	emptyAppearance,
+	isCourseColor,
+	isCourseSymbol,
+} from './course-appearance';
+
 export type ExtractionSource = { page: number; text: string };
 
 export type ReviewItem = {
@@ -13,6 +20,7 @@ export type ReviewItem = {
 	reviewReason?: string;
 };
 export type CourseDraft = {
+	appearance: CourseAppearance;
 	grading: GradingDraft;
 	code: string;
 	title: string;
@@ -34,6 +42,7 @@ export type CourseDraft = {
 
 export function createEmptyDraft(): CourseDraft {
 	return {
+		appearance: emptyAppearance(),
 		grading: emptyGrading(),
 		code: '',
 		title: '',
@@ -56,6 +65,7 @@ export function createEmptyDraft(): CourseDraft {
 
 export function createSampleDraft(): CourseDraft {
 	return {
+		appearance: emptyAppearance(),
 		grading: emptyGrading(),
 		code: 'CS 240',
 		title: 'Data Structures',
@@ -135,6 +145,12 @@ function validRange(start: number | null, end: number | null) {
 }
 
 export function validateDraft(draft: CourseDraft): string | null {
+	if (
+		draft.appearance &&
+		((draft.appearance.icon !== null && !isCourseSymbol(draft.appearance.icon)) ||
+			(draft.appearance.color !== null && !isCourseColor(draft.appearance.color)))
+	)
+		return 'Choose a course symbol and color from the available options.';
 	if (
 		draft.grading.categories.length > 50 ||
 		draft.grading.categories.some((c) => !c.name.trim() || c.name.trim().length > 120)

@@ -16,10 +16,10 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    follow the restart prompts. Pair with Xcode first if that setting is missing.
 3. From `mobile/`, install dependencies and build/install the app:
 
-   ```sh
-   npm install
-   npx expo run:ios --device
-   ```
+    ```sh
+    npm install
+    npx expo run:ios --device
+    ```
 
 4. Choose your iPhone. If iOS reports an untrusted developer after installation,
    open **Settings > General > VPN & Device Management**, select your Apple ID
@@ -84,9 +84,11 @@ covering conflicting times, missing contacts, and material-section boundaries.
 
 Course extraction also suggests grading categories and percentage weights, with
 source excerpts in course review. Saving the course creates its calculator.
-Open a course's **Grade calculator** card and enter total earned and possible
-points per category. Points stay in a draft while you type and save locally when you finish a field or tap Done. Blank categories
-are excluded, while zero earned points counts. The current average uses the
+Open a course's **Grade calculator** card and use **Add entry** under each category.
+Name each quiz, assignment, or exam and enter its earned and possible
+points for each entry. Points stay in a draft while you type and save locally when
+you finish a field or go back. Blank categories are excluded, while zero earned
+points counts. The current average uses the
 weights of categories with scores; it does not measure how much work is finished.
 
 For an existing course, use **Read weights from syllabus** to review weights
@@ -96,8 +98,43 @@ a grade appears. Nested stage/exam totals are not counted twice when explicitly
 identified. Conflicting or missing weights require correction. Special grading
 rules are shown as notes when detected; apply their adjustments to entered points.
 
+Entries are totaled within their category before applying the syllabus weight;
+only entries with both point values count. Entries can be edited or removed.
+Existing category totals become a **Previous total** entry during migration.
+
+**What will it take?** appears when all but one weighted category has scored
+entries and weights total 100%. Select a preset or custom target percentage to see
+what percentage is needed in the remaining category. Other category averages are
+assumed to stay fixed. The result updates after point edits are saved and handles
+already secured targets and results requiring more than 100%.
+
+Imported courses receive balanced, persistent colors within each semester.
+During upload review, **Symbol and color** offers eight themed symbols and four
+colors with a live preview. Suggestions use the course subject and the semester's
+existing colors; explicit choices are preserved when course details change.
+**Use suggested look** restores the automatic choices. After saving, open the course
+and tap its symbol to change its appearance, or tap its title to rename it.
+Save applies the changes; Cancel discards them. Materials and calendar
+markers use that course's accent color. Existing imports
+with the original default-blue styling are assigned colors during migration;
+sample and custom styling is preserved. The review banner is hidden when there
+are no flagged details.
+
 Run `npm run test:grades` for parser and calculation checks. Storage, migration,
 and score-preservation checks run with `node scripts/test-syllabus-viewer.cjs`.
+
+Materials are grouped into **Books & readings** and **Online** resources with
+matching filters. Online cards use a globe and open syllabus URLs in the browser;
+platform names without URLs remain visible without inventing a link. A textbook
+purchase URL alone does not make a book an online resource. Book entries may be
+print or digital when the syllabus does not specify a format.
+
+Run `npm run test:course-appearance` and `npm run test:materials` for appearance,
+resource classification, and card interaction checks.
+
+Touch and hold the professor's email in course information to select and copy
+it using the phone's native Copy menu. Addresses remain editable with the
+professor row's edit button.
 
 ## Get started
 

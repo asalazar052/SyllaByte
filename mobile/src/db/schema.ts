@@ -236,6 +236,8 @@ export const gradingSchemes = sqliteTable('grading_schemes', {
 		.primaryKey()
 		.references(() => courses.id, { onDelete: 'cascade' }),
 	notes: text('notes', { mode: 'json' }).$type<string[]>().notNull().default([]),
+	// Numeric target only: a syllabus letter-grade scale is not assumed.
+	target: integer('target').notNull().default(9000),
 });
 
 export const gradingCategories = sqliteTable(
@@ -251,6 +253,10 @@ export const gradingCategories = sqliteTable(
 		weight: integer('weight'),
 		earned: real('earned'),
 		possible: real('possible'),
+		entries: text('entries', { mode: 'json' })
+			.$type<import('@/features/grades/score-entries').ScoreEntry[]>()
+			.notNull()
+			.default([]),
 		sourcePage: integer('source_page'),
 		sourceText: text('source_text'),
 		edited: integer('edited', { mode: 'boolean' }).notNull().default(false),

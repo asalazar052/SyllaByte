@@ -13,6 +13,7 @@ import {
 	gradingCategoriesQuery,
 	gradingDraft,
 	gradingSchemeQuery,
+	saveGradeTarget,
 	saveGrading,
 } from '@/db/grading';
 import { courseQuery, courseSyllabusQuery } from '@/db/queries';
@@ -20,10 +21,11 @@ import { readPdf } from '@/features/pdf-reader/reader';
 import { parseGrading } from '@/features/upload/parsing/grading';
 import { resolveSyllabus } from '@/lib/syllabus-storage';
 
-import { type GradingDraft, gradingProblem } from './grade-math';
+import { canPlanLastCategory, type GradingDraft, gradingProblem } from './grade-math';
 import { GradeSummary } from './grade-summary';
 import { GradingEditor } from './grading-editor';
 import { ScoreRow } from './score-row';
+import { TargetGradePlanner } from './target-grade-planner';
 
 export function GradeCalculatorScreen() {
 	const { id: routeId } = useLocalSearchParams<{ id: string }>();
@@ -44,6 +46,7 @@ function Calculator({ id }: { id: number }) {
 	const [help, setHelp] = useState(false);
 	const [reading, setReading] = useState(false);
 	const [error, setError] = useState<string>();
+	const [target, setTarget] = useState<number | null>(null);
 	const controller = useRef<AbortController | null>(null);
 	const scoreCommits = useRef(new Map<number, () => boolean>());
 	const registerCommit = useCallback((categoryId: number, commit: (() => boolean) | null) => {
@@ -146,10 +149,11 @@ function Calculator({ id }: { id: number }) {
 						<AppCard>
 							<AppText variant="heading">How it works</AppText>
 							<AppText>
-								Enter your total earned and possible points so far for each
-								category. We multiply each category percentage by its syllabus
-								weight, then divide by the total weight of categories with scores.
-								Blank categories are excluded; zero earned points counts.
+								Add quizzes, assignments, and other entries under each category. We
+								total their earned and possible points, then multiply each category
+								percentage by its syllabus weight, then divide by the total weight
+								of categories with scores. Blank categories are excluded; zero
+								earned points counts.
 							</AppText>
 							<AppText variant="caption">
 								This is a running estimate. Category averages can change as more
@@ -189,6 +193,7 @@ function Calculator({ id }: { id: number }) {
 							/>
 							<AppButton
 								label="Cancel"
+								variant="tertiary"
 								onPress={() => {
 									setDraft(null);
 									setError(undefined);
@@ -237,17 +242,10 @@ function Calculator({ id }: { id: number }) {
 											}
 										/>
 									))}
-									<Pressable
-										accessibilityRole="button"
-										onPress={leaveCalculator}
-										className="min-h-11 justify-center self-end px-2"
-									>
-										<AppText variant="action" className="text-sylla-blue">
-											Done
-										</AppText>
-									</Pressable>
+
 									<AppText variant="caption" className="text-sylla-muted">
-										Points save when you finish a field or tap Done.
+										Points save automatically when you finish a field or go
+										back.
 									</AppText>
 								</AppCard>
 							) : (
@@ -291,6 +289,18 @@ function Calculator({ id }: { id: number }) {
 									{note}
 								</AppText>
 							))}
+							{canPlanLastCategory(categories) && (
+								<TargetGradePlanner
+									entries={categories}
+									target={target ?? schemes[0]?.target ?? 9000}
+									pending={Object.values(dirty).some(Boolean)}
+									invalid={Object.values(invalid).some(Boolean)}
+									onChange={(value) => {
+										saveGradeTarget(id, value);
+										setTarget(value);
+									}}
+								/>
+							)}
 						</>
 					)}
 					{error && (

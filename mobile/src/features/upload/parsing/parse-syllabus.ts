@@ -22,7 +22,7 @@ const RELATIVE =
 const META =
 	/^(?:syllabus|course\s+(?:syllabus|description|objectives|policies)|(?:fall|spring|summer|winter|autumn)\s+\d{4}|instructor|professor|lecturer|office|email|e-mail|credits?|prerequisites?|section|CRN|class\s+(?:time|days|location)|meeting|schedule|department|university|college)\b/i;
 
-type Scalar = Exclude<keyof CourseDraft, 'dates' | 'materials' | 'grading'>;
+type Scalar = Exclude<keyof CourseDraft, 'dates' | 'materials' | 'grading' | 'appearance'>;
 const forbiddenCodes = new Set([
 	'FALL',
 	'SPRING',

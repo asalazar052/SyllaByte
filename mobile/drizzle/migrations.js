@@ -1,3 +1,4 @@
+// SQL bundle revision: completed grade-entry migration (2026-11-29).
 // This file is required for Expo/React Native SQLite migrations - https://orm.drizzle.team/quick-sqlite/expo
 
 import journal from './meta/_journal.json';
@@ -10,6 +11,9 @@ import m0005 from './0005_files.sql';
 import m0006 from './0006_shallow_ogun.sql';
 import m0007 from './0007_files_and_event_reminders.sql';
 import m0008 from './0008_grading.sql';
+import m0009 from './0009_grade_target.sql';
+import m0010 from './0010_course_colors.sql';
+import m0011 from './0011_grade_entries.sql';
 
 export default {
 	journal,
@@ -23,5 +27,8 @@ export default {
 		m0006,
 		m0007,
 		m0008,
+		m0009,
+		m0010,
+		m0011,
 	},
 };

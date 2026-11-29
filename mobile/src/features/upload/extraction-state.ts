@@ -16,7 +16,10 @@ export type ExtractionResult = {
 	draft: CourseDraft;
 	warnings: string[];
 	sources: Partial<
-		Record<Exclude<keyof CourseDraft, 'dates' | 'materials' | 'grading'>, ExtractionSource>
+		Record<
+			Exclude<keyof CourseDraft, 'dates' | 'materials' | 'grading' | 'appearance'>,
+			ExtractionSource
+		>
 	>;
 	pageCount: number;
 };

@@ -98,6 +98,7 @@ mod.require = (specifier) => {
 		'./grade-summary': 'GradeSummary',
 		'./grading-editor': 'GradingEditor',
 		'./score-row': 'ScoreRow',
+		'./target-grade-planner': 'TargetGradePlanner',
 	};
 	if (named[specifier]) return { [named[specifier]]: named[specifier] };
 	return require(specifier);
@@ -151,7 +152,7 @@ function press(tree, label) {
 	assert.ok(button, `Missing ${label} button`);
 	button.props.onPress();
 }
-for (const action of ['Back', 'Done', 'Edit weights']) {
+for (const action of ['Back', 'Edit weights']) {
 	let tree = setup(true);
 	if (action === 'Back') find(tree, (n) => n.type === 'PageHeader').props.onBack();
 	else press(tree, action);
@@ -187,5 +188,5 @@ setup(false);
 removal.callback({ repeat: () => events.push('repeat') });
 assert.deepEqual(events, ['commit'], 'Failed save must block native back');
 console.log(
-	'PASS: Back, Done, Edit weights and native removal commit pending scores first and block transitions on failure.',
+	'PASS: Back, Edit weights and native removal commit pending scores first and block transitions on failure.',
 );

@@ -42,6 +42,15 @@ export function gradingProblem(draft: GradingDraft): string | null {
 	return null;
 }
 export type GradeEntry = { weight: number | null; earned: number | null; possible: number | null };
+export function canPlanLastCategory(entries: GradeEntry[]) {
+	return (
+		entries.length > 1 &&
+		calculateGrade(entries).validWeights &&
+		entries.filter(
+			(entry) => entry.earned === null || entry.possible === null || entry.possible <= 0,
+		).length === 1
+	);
+}
 export function calculateGrade(entries: GradeEntry[]) {
 	const validWeights =
 		entries.length > 0 &&
@@ -73,5 +82,28 @@ export function calculateGrade(entries: GradeEntry[]) {
 		grade: validWeights && enteredWeight > 0 ? contribution / enteredWeight : null,
 		enteredWeight,
 		validWeights,
+	};
+}
+
+export type TargetEstimate =
+	| { status: 'invalid-weights' }
+	| { status: 'invalid-target' }
+	| { status: 'complete'; reached: boolean }
+	| { status: 'needed' | 'unreachable' | 'secured'; required: number; remainingWeight: number };
+
+/** Scenario: entered category averages stay fixed; only blank categories can change. */
+export function calculateTarget(entries: GradeEntry[], target: number): TargetEstimate {
+	const current = calculateGrade(entries);
+	if (!current.validWeights) return { status: 'invalid-weights' };
+	if (!Number.isFinite(target) || target < 0 || target > 100) return { status: 'invalid-target' };
+	const remainingWeight = 10000 - current.enteredWeight;
+	const contribution = ((current.grade ?? 0) * current.enteredWeight) / 10000;
+	if (remainingWeight === 0)
+		return { status: 'complete', reached: contribution + 1e-9 >= target };
+	const required = (target - contribution) / (remainingWeight / 10000);
+	return {
+		status: required <= 1e-9 ? 'secured' : required > 100 + 1e-9 ? 'unreachable' : 'needed',
+		required: Math.max(0, required),
+		remainingWeight,
 	};
 }

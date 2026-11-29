@@ -33,14 +33,14 @@ export function CoursesScreen() {
 	const [query, setQuery] = useState('');
 	const [reviewOnly, setReviewOnly] = useState(false);
 	const input = useRef<ComponentRef<typeof TextInput>>(null);
-	const visible = filterCourses(courses, query, reviewOnly);
 	const reviewCourses = courses.filter((course) => course.reviewFields.length > 0);
 	const reviewCount = reviewCourses.reduce(
 		(count, course) => count + course.reviewFields.length,
 		0,
 	);
+	const visible = filterCourses(courses, query, reviewOnly && reviewCount > 0);
 	const credits = courses.reduce((total, course) => total + (course.credits ?? 0), 0);
-	const filtered = reviewOnly || query.trim().length > 0;
+	const filtered = (reviewOnly && reviewCount > 0) || query.trim().length > 0;
 
 	function toggleSearch() {
 		if (searchOpen) {
@@ -106,22 +106,24 @@ export function CoursesScreen() {
 				</View>
 			)}
 
-			<Pressable
-				accessibilityRole="button"
-				accessibilityLabel={`Review ${reviewCount} details in ${reviewCourses.length} courses`}
-				aria-pressed={reviewOnly}
-				onPress={() => setReviewOnly((value) => !value)}
-				className="flex-row items-center gap-3 rounded-2xl bg-sylla-peach p-4 active:opacity-75"
-			>
-				<AppIcon name="scan" size={22} />
-				<View className="flex-1 gap-1.5">
-					<AppText variant="label">{reviewCount} details could use your eyes</AppText>
-					<AppText variant="caption" className="text-sylla-brown">
-						Check highlighted fields in {reviewCourses.length} courses.
-					</AppText>
-				</View>
-				<AppIcon name="arrow" size={18} />
-			</Pressable>
+			{reviewCount > 0 && (
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel={`Review ${reviewCount} details in ${reviewCourses.length} courses`}
+					aria-pressed={reviewOnly}
+					onPress={() => setReviewOnly((value) => !value)}
+					className="flex-row items-center gap-3 rounded-2xl bg-sylla-peach p-4 active:opacity-75"
+				>
+					<AppIcon name="scan" size={22} />
+					<View className="flex-1 gap-1.5">
+						<AppText variant="label">{reviewCount} details could use your eyes</AppText>
+						<AppText variant="caption" className="text-sylla-brown">
+							Check highlighted fields in {reviewCourses.length} courses.
+						</AppText>
+					</View>
+					<AppIcon name="arrow" size={18} />
+				</Pressable>
+			)}
 
 			<View className="gap-3">
 				{semesters.length > 1 && (

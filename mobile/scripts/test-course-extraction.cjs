@@ -6,11 +6,13 @@ const Module = require('node:module');
 const ts = require('typescript');
 const cache = new Map();
 function load(relative) {
-	const filename = path.resolve(
-		__dirname,
-		'..',
-		relative.endsWith('.ts') ? relative : `${relative}.ts`,
-	);
+	const base = path.resolve(__dirname, '..', relative);
+	const filename = base.endsWith('.ts')
+		? base
+		: fs.existsSync(`${base}.ts`)
+			? `${base}.ts`
+			: `${base}.js`;
+	if (filename.endsWith('.js')) return require(filename);
 	if (cache.has(filename)) return cache.get(filename).exports;
 	const mod = new Module(filename, module);
 	cache.set(filename, mod);

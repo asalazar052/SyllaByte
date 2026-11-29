@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 
-import { SyllaColors } from '@/constants/theme';
+import { resolveCourseAppearance } from '@/lib/course-palette';
 import { type CourseDraft, validateDraft } from '@/lib/review-draft';
 
 import { db } from './client';
@@ -63,6 +63,16 @@ export function saveReviewedCourse(draft: CourseDraft, syllabus: SyllabusUpload)
 			.values({ name: nullable(draft.professorName), email: nullable(draft.professorEmail) })
 			.returning()
 			.get();
+		const appearance = resolveCourseAppearance(
+			draft.code,
+			draft.title,
+			draft.appearance,
+			tx
+				.select({ accentColor: courses.accentColor })
+				.from(courses)
+				.where(eq(courses.semesterId, semester.id))
+				.all(),
+		);
 		const { id } = tx
 			.insert(courses)
 			.values({
@@ -75,8 +85,7 @@ export function saveReviewedCourse(draft: CourseDraft, syllabus: SyllabusUpload)
 				startTime: draft.startTime,
 				endTime: draft.endTime,
 				location: nullable(draft.location),
-				icon: 'courses',
-				iconBackground: SyllaColors.paleBlue,
+				...appearance,
 				isSample: false,
 			})
 			.returning({ id: courses.id })
