@@ -9,11 +9,13 @@ import { type Course } from '@/db/queries';
 export function CourseIcon({
 	icon,
 	background,
+	color,
 	width = 48,
 	height = 48,
 }: {
 	icon: Course['icon'];
 	background: Course['iconBackground'];
+	color?: string;
 	width?: number;
 	height?: number;
 }) {
@@ -22,7 +24,7 @@ export function CourseIcon({
 			className="items-center justify-center rounded-small"
 			style={{ width: width, height: height, backgroundColor: background }}
 		>
-			<AppIcon name={icon} size={Math.min(width, height) / 2} />
+			<AppIcon name={icon} tintColor={color} size={Math.min(width, height) / 2} />
 		</View>
 	);
 }

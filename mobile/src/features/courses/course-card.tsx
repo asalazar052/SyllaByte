@@ -17,7 +17,11 @@ export function CourseCard({ course }: { course: Course }) {
 			onPress={() => router.push({ pathname: '/courses/[id]', params: { id: course.id } })}
 			className={`${cardClassName} min-h-20 flex-row items-center gap-3 p-3.5 active:opacity-70`}
 		>
-			<CourseIcon icon={course.icon} background={course.iconBackground} />
+			<CourseIcon
+				icon={course.icon}
+				background={course.iconBackground}
+				color={course.accentColor}
+			/>
 			<View className="flex-1 gap-1.5">
 				<View className="flex-row flex-wrap items-center gap-2">
 					<AppText variant="code" className="text-sylla-blue">

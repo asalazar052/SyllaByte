@@ -1,11 +1,27 @@
+import type { EventType } from '@/db/schema';
+import { emptyGrading, type GradingDraft } from '@/features/grades/grade-math';
+
+import {
+	type CourseAppearance,
+	emptyAppearance,
+	isCourseColor,
+	isCourseSymbol,
+} from './course-appearance';
+
+export type ExtractionSource = { page: number; text: string };
+
 export type ReviewItem = {
 	id: string;
 	title: string;
 	include: boolean;
 	needsReview: boolean;
 	confirmed: boolean;
+	source?: ExtractionSource;
+	reviewReason?: string;
 };
 export type CourseDraft = {
+	appearance: CourseAppearance;
+	grading: GradingDraft;
 	code: string;
 	title: string;
 	semester: string;
@@ -20,12 +36,37 @@ export type CourseDraft = {
 	officeStart: number | null;
 	officeEnd: number | null;
 	officeLocation: string;
-	dates: (ReviewItem & { date: string; time: string })[];
+	dates: (ReviewItem & { date: string; time: string; eventType?: EventType })[];
 	materials: (ReviewItem & { details: string })[];
 };
 
+export function createEmptyDraft(): CourseDraft {
+	return {
+		appearance: emptyAppearance(),
+		grading: emptyGrading(),
+		code: '',
+		title: '',
+		semester: '',
+		credits: '',
+		days: '',
+		startTime: null,
+		endTime: null,
+		location: '',
+		professorName: '',
+		professorEmail: '',
+		officeDays: '',
+		officeStart: null,
+		officeEnd: null,
+		officeLocation: '',
+		dates: [],
+		materials: [],
+	};
+}
+
 export function createSampleDraft(): CourseDraft {
 	return {
+		appearance: emptyAppearance(),
+		grading: emptyGrading(),
 		code: 'CS 240',
 		title: 'Data Structures',
 		semester: 'Fall 2026',
@@ -104,6 +145,22 @@ function validRange(start: number | null, end: number | null) {
 }
 
 export function validateDraft(draft: CourseDraft): string | null {
+	if (
+		draft.appearance &&
+		((draft.appearance.icon !== null && !isCourseSymbol(draft.appearance.icon)) ||
+			(draft.appearance.color !== null && !isCourseColor(draft.appearance.color)))
+	)
+		return 'Choose a course symbol and color from the available options.';
+	if (
+		draft.grading.categories.length > 50 ||
+		draft.grading.categories.some((c) => !c.name.trim() || c.name.trim().length > 120)
+	)
+		return 'Give each grading category a name of up to 120 characters, or remove it to finish setup later.';
+	if (
+		new Set(draft.grading.categories.map((c) => c.name.trim().toLowerCase())).size !==
+		draft.grading.categories.length
+	)
+		return 'Grading category names must be unique.';
 	if (!draft.code.trim() || !draft.title.trim() || !draft.semester.trim())
 		return 'Enter a course code, title, and semester.';
 	if (

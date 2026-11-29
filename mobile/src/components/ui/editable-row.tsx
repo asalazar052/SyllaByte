@@ -17,6 +17,8 @@ type Props<T> = {
 	editLabel: string;
 	// Shown beside the edit button while the row isn't being edited, such as a button to undo a change.
 	accessory?: ReactNode;
+	// Optional interactive content in place of the read-only title and subtitle.
+	displayContent?: ReactNode;
 	// Saved values, copied into a draft when editing starts.
 	values: T;
 	// Returns an error message to keep the editor open, or nothing once saved.
@@ -34,6 +36,7 @@ export function EditableRow<T>({
 	placeholder,
 	editLabel,
 	accessory,
+	displayContent,
 	values,
 	onSave,
 	children,
@@ -70,29 +73,33 @@ export function EditableRow<T>({
 			>
 				{icon && <AppIcon name={icon} size={19} />}
 				<View className="flex-1 gap-1">
-					{primary ? (
-						<AppText
-							variant={compact ? 'caption' : 'label'}
-							className={compact ? undefined : 'leading-4'}
-						>
-							{primary}
-						</AppText>
-					) : (
-						<AppText variant="label" className="text-sylla-muted">
-							{placeholder}
-						</AppText>
-					)}
-					{secondary ? (
-						<AppText
-							variant="caption"
-							className={twMerge(
-								'leading-[14px] text-sylla-muted',
-								subtitleClassName,
+					{displayContent ?? (
+						<>
+							{primary ? (
+								<AppText
+									variant={compact ? 'caption' : 'label'}
+									className={compact ? undefined : 'leading-4'}
+								>
+									{primary}
+								</AppText>
+							) : (
+								<AppText variant="label" className="text-sylla-muted">
+									{placeholder}
+								</AppText>
 							)}
-						>
-							{secondary}
-						</AppText>
-					) : null}
+							{secondary ? (
+								<AppText
+									variant="caption"
+									className={twMerge(
+										'leading-[14px] text-sylla-muted',
+										subtitleClassName,
+									)}
+								>
+									{secondary}
+								</AppText>
+							) : null}
+						</>
+					)}
 				</View>
 				{accessory}
 				<Pressable

@@ -9,11 +9,14 @@ import { DateField } from '@/components/ui/date-field';
 import { DaysField } from '@/components/ui/days-field';
 import { TextField } from '@/components/ui/text-field';
 import { TimeField, TimeRangeField } from '@/components/ui/time-range-field';
+import { GradingEditor } from '@/features/grades/grading-editor';
 import { requestReminderPermission } from '@/features/reminders/reminders';
 import { clockToMinutes, dateToIso, isoToDate, minutesToClock } from '@/lib/format';
 import type { CourseDraft } from '@/lib/review-draft';
 
+import { CourseAppearancePicker } from './course-appearance-picker';
 import { SemesterField } from './semester-field';
+import { SourceNote } from './source-note';
 import { useSyllabusPicker } from './syllabus-picker';
 
 const DEFAULT_TIME = 9 * 60;
@@ -67,12 +70,15 @@ export function ReviewForm() {
 			),
 		label: string,
 	) => (
-		<TextField
-			label={label}
-			value={draft[key]}
-			onChangeText={(value) => update(key, value)}
-			editable={!saving}
-		/>
+		<View className="gap-1">
+			<TextField
+				label={label}
+				value={draft[key]}
+				onChangeText={(value) => update(key, value)}
+				editable={!saving}
+			/>
+			<SourceNote source={extraction.result?.sources[key]} />
+		</View>
 	);
 	const dateCount = draft.dates.filter((item) => item.include).length;
 	const materialCount = draft.materials.filter((item) => item.include).length;
@@ -88,8 +94,13 @@ export function ReviewForm() {
 				</AppText>
 			</View>
 			<AppText className="text-sylla-muted">
-				These are sample results. Edit the details and choose what to include.
+				These suggestions come from your PDF. Edit the details and choose what to include.
 			</AppText>
+			{extraction.result?.warnings.map((warning) => (
+				<AppText key={warning} variant="caption" className="text-sylla-brown">
+					{warning}
+				</AppText>
+			))}
 			<View pointerEvents={saving ? 'none' : 'auto'} className="gap-4">
 				<AppCard>
 					<AppText variant="heading">Required course information</AppText>
@@ -102,7 +113,16 @@ export function ReviewForm() {
 						value={draft.semester}
 						onChange={(semester) => update('semester', semester)}
 					/>
+					<SourceNote source={extraction.result?.sources.semester} />
 				</AppCard>
+				<CourseAppearancePicker
+					code={draft.code}
+					title={draft.title}
+					semesterName={draft.semester}
+					value={draft.appearance}
+					onChange={(appearance) => update('appearance', appearance)}
+					disabled={saving}
+				/>
 				<AppCard>
 					<AppText variant="heading">Course details · Optional</AppText>
 					<Check
@@ -124,6 +144,12 @@ export function ReviewForm() {
 								end={draft.endTime}
 								onChange={(startTime, endTime) =>
 									updateDraft({ ...draft, startTime, endTime })
+								}
+							/>
+							<SourceNote
+								source={
+									extraction.result?.sources.startTime ??
+									extraction.result?.sources.days
 								}
 							/>
 							{text('location', 'Class location')}
@@ -154,15 +180,38 @@ export function ReviewForm() {
 									updateDraft({ ...draft, officeStart, officeEnd })
 								}
 							/>
+							<SourceNote
+								source={
+									extraction.result?.sources.officeStart ??
+									extraction.result?.sources.officeDays
+								}
+							/>
 							{text('officeLocation', 'Office location')}
 						</>
 					)}
+				</AppCard>
+				<AppCard>
+					<AppText variant="heading">Grading breakdown · Optional</AppText>
+					<AppText variant="caption" className="text-sylla-muted">
+						These categories will create your grade calculator. Check the weights
+						against your syllabus; you can finish setup after saving the course.
+					</AppText>
+					<GradingEditor
+						value={draft.grading}
+						onChange={(grading) => update('grading', grading)}
+						disabled={saving}
+					/>
 				</AppCard>
 				<AppCard>
 					<AppText variant="heading">Important dates · Optional</AppText>
 					<AppText variant="caption" className="text-sylla-muted">
 						Leave the time off for a date-only event.
 					</AppText>
+					{draft.dates.length === 0 && (
+						<AppText className="text-sylla-muted">
+							No dates identified. You can add events in Calendar after saving.
+						</AppText>
+					)}
 					{draft.dates.map((item) => {
 						const timeMinutes = clockToMinutes(item.time);
 						const change = (values: Partial<typeof item>) =>
@@ -174,6 +223,11 @@ export function ReviewForm() {
 												...row,
 												confirmed: row.needsReview ? false : row.confirmed,
 												...values,
+												...('date' in values &&
+												values.date &&
+												isoToDate(values.date)
+													? { reviewReason: undefined }
+													: {}),
 											}
 										: row,
 								),
@@ -185,6 +239,7 @@ export function ReviewForm() {
 									checked={item.include}
 									onPress={() => change({ include: !item.include })}
 								/>
+								<SourceNote source={item.source} reason={item.reviewReason} />
 								{item.include && (
 									<>
 										<TextField
@@ -246,6 +301,12 @@ export function ReviewForm() {
 				</AppCard>
 				<AppCard>
 					<AppText variant="heading">Materials · Optional</AppText>
+					{draft.materials.length === 0 && (
+						<AppText className="text-sylla-muted">
+							No materials identified. Check the original syllabus for required
+							resources.
+						</AppText>
+					)}
 					{draft.materials.map((item) => {
 						const change = (values: Partial<typeof item>) =>
 							update(
@@ -267,6 +328,7 @@ export function ReviewForm() {
 									checked={item.include}
 									onPress={() => change({ include: !item.include })}
 								/>
+								<SourceNote source={item.source} reason={item.reviewReason} />
 								{item.include && (
 									<>
 										<TextField
@@ -287,7 +349,8 @@ export function ReviewForm() {
 				</AppCard>
 			</View>
 			<AppText>
-				{dateCount} dates and {materialCount} materials will be saved with this course.
+				{dateCount} dates, {materialCount} materials, and {draft.grading.categories.length}{' '}
+				grading categories will be saved with this course.
 			</AppText>
 			{error && (
 				<AppText accessibilityRole="alert" className="text-sylla-brown">

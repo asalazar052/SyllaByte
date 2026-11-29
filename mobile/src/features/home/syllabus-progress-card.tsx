@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { cardClassName } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { processingStages } from '@/features/upload/mock-extraction';
+import { processingStages } from '@/features/upload/extraction-state';
 import { useSyllabusPicker } from '@/features/upload/syllabus-picker';
 
 // Where a syllabus that is being read, or is waiting for review, stands. It shows nothing when there is no
@@ -20,7 +20,9 @@ export function SyllabusProgressCard() {
 	const title = ready ? 'Your syllabus is ready to review' : stage.label;
 	const detail = ready
 		? file.name
-		: `${file.name} · Step ${step + 1} of ${processingStages.length}`;
+		: extraction.phase === 'reading' && extraction.progress?.pageCount
+			? `${file.name} · Page ${extraction.progress.page} of ${extraction.progress.pageCount}`
+			: `${file.name} · Step ${step + 1} of ${processingStages.length}`;
 	return (
 		<Pressable
 			accessibilityRole="button"

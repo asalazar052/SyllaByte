@@ -8,13 +8,14 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { saveReviewedCourse } from '@/db/save-course';
 import { type CourseDraft, validateDraft } from '@/lib/review-draft';
 import { removeSyllabus, retainSyllabus } from '@/lib/syllabus-storage';
 
-import { extractionReducer, type ExtractionState, initialExtraction } from './mock-extraction';
+import { extractCourse } from './extract-course';
+import { extractionReducer, type ExtractionState, initialExtraction } from './extraction-state';
 
 type SyllabusPicker = {
 	file: DocumentPicker.DocumentPickerAsset | null;
@@ -45,16 +46,23 @@ export function SyllabusPickerProvider({ children }: { children: ReactNode }) {
 	const [saving, setSaving] = useState(false);
 	const [savedCourseId, setSavedCourseId] = useState<number | null>(null);
 	const [extraction, dispatch] = useReducer(extractionReducer, initialExtraction);
+	const extractionJob = useRef<{ id: number; controller: AbortController } | null>(null);
+	const nextJobId = useRef(0);
 	const processing = extraction.phase !== 'idle' && extraction.phase !== 'ready';
 
 	useEffect(() => {
-		if (!processing) return;
-		const timer = setInterval(() => dispatch({ type: 'advance', now: Date.now() }), 250);
-		return () => clearInterval(timer);
-	}, [processing]);
+		const subscription = AppState.addEventListener('change', (state) => {
+			if (state === 'background') extractionJob.current?.controller.abort();
+		});
+		return () => {
+			subscription.remove();
+			extractionJob.current?.controller.abort();
+			extractionJob.current = null;
+		};
+	}, []);
 
 	async function pick() {
-		if (busy.current || processing || savingRef.current) return false;
+		if (busy.current || extractionJob.current || savingRef.current) return false;
 		// Some browsers never resolve the picker promise on cancel. Allow retrying there.
 		busy.current = Platform.OS !== 'web';
 		setPicking(busy.current);
@@ -95,7 +103,7 @@ export function SyllabusPickerProvider({ children }: { children: ReactNode }) {
 	}
 
 	function clear() {
-		if (processing || savingRef.current) return;
+		if (extractionJob.current || savingRef.current) return;
 		setFile(null);
 		setSelectedAt(null);
 		setError(null);
@@ -104,12 +112,45 @@ export function SyllabusPickerProvider({ children }: { children: ReactNode }) {
 	}
 
 	function startExtraction() {
-		if (!file || busy.current) return;
+		if (!file || busy.current || extractionJob.current || savingRef.current || savedCourseId)
+			return;
+		const job = { id: ++nextJobId.current, controller: new AbortController() };
+		extractionJob.current = job;
 		setError(null);
-		dispatch({ type: 'start', now: Date.now() });
+		dispatch({ type: 'start', jobId: job.id, now: Date.now() });
+		void extractCourse(file.uri, {
+			signal: job.controller.signal,
+			onProgress(phase, progress) {
+				if (extractionJob.current === job && !job.controller.signal.aborted)
+					dispatch({ type: 'progress', jobId: job.id, phase, progress });
+			},
+		})
+			.then((result) => {
+				if (extractionJob.current !== job) return;
+				if (job.controller.signal.aborted)
+					throw new Error(
+						'Extraction cancelled. Tap Extract course details to try again.',
+					);
+				dispatch({ type: 'complete', jobId: job.id, result });
+			})
+			.catch((cause) => {
+				if (extractionJob.current !== job) return;
+				dispatch({ type: 'reset' });
+				setError(
+					cause instanceof Error
+						? cause.message
+						: 'Could not extract details. Please try again.',
+				);
+			})
+			.finally(() => {
+				if (extractionJob.current === job) extractionJob.current = null;
+			});
 	}
 
 	function cancelExtraction() {
+		extractionJob.current?.controller.abort();
+		extractionJob.current = null;
+		setError(null);
 		dispatch({ type: 'reset' });
 	}
 
@@ -120,7 +161,15 @@ export function SyllabusPickerProvider({ children }: { children: ReactNode }) {
 	}
 
 	async function save(reviewedDraft?: CourseDraft) {
-		if (savingRef.current || savedCourseId || !file || !extraction.result) return false;
+		if (
+			savingRef.current ||
+			extractionJob.current ||
+			savedCourseId ||
+			!file ||
+			extraction.phase !== 'ready' ||
+			!extraction.result
+		)
+			return false;
 		const draft = reviewedDraft ?? extraction.result.draft;
 		const validation = validateDraft(draft);
 		if (validation) {

@@ -1,0 +1,43 @@
+{
+	"description": "Anonymized PDFKit text from the reported cross-listed syllabus. Retains five-digit codes, broken glyph runs, inline table cells, wrapped citation, two office-hour windows, and later class-time corroboration.",
+	"document": {
+		"pages": [
+			{
+				"page": 1,
+				"text": "CSCE 43203/51703: Formal Languages\nand Computability\nSyllabus Fall 2026\nMeeting times: MWF 4:10-5:00 Location: KIMP 306\nWeb site: https://learn.example.edu (Blackboard)\nInstructor: D r. Rowan Example\nOffice: JBHT 517, office hours held in person or via\nMicrosoft Teams by advance request\nEmail: instructor@example.edu\nWeb site: https://faculty.example.edu/instructor Office hours: Mo nd ay 1:00-2:45 and Wednesday,\n1:00-4:00, and by appointment\nTeaching Assistant (TA): Second Teaching\nAssistant\nEmail: ta@example.edu\nOffice: TBD Office hours: TBD\nCatalog Description: Automata, languages, and computability.\nPrerequisites: (CSCE 31903 Programming Paradigms or CSCE 31903H Honors Programming Paradigms,\neach with a grade of C or better) and (MATH 26103 Discrete Mathematics or MATH 28003 Transition to\nAdvanced Mathematics)\nCorequisites: None\nTextbook / Required Material:\nMichael Sipser, Introduction to the Theory of Computation , Thompson 2nd Edition 2006 (or Cengage\nLearning 3rd Edition, 2013, or any newer edition)\nAdditional material:\nAutomata simulator: http://www.jflap.org/\nLaTeX editor: https://www.overleaf.com/\nGoals: Understanding computation and ability to apply basic proof techniques, automata theory, formal\nlanguage theory, basic computability theory, and basic complexity theory.\nStudent Learning Outcomes. By the end of this course, students will be able to:",
+				"spans": [],
+				"width": 612,
+				"height": 792,
+				"method": "embedded",
+				"status": "readable",
+				"warnings": [],
+				"elapsedMs": 0
+			},
+			{
+				"page": 4,
+				"text": "Course Format\nThe course is a face-to-face course. It is structured as three lectures per week on Mondays,\nWednesdays, and Fridays from 4:10-5:00pm delivered in-person in KIMP 306. Assignments and quizzes\nwill be submitted online, and exams will be paper-based and taken in class.",
+				"spans": [],
+				"width": 612,
+				"height": 792,
+				"method": "embedded",
+				"status": "readable",
+				"warnings": [],
+				"elapsedMs": 0
+			},
+			{
+				"page": 5,
+				"text": "Campus Closure Plan:\nCourse materials and UARK email are used for communications.\nmaterials and announcements are available online.\nUnauthorized Use of Class Recordings\nStudents may use recordings only for this class.",
+				"spans": [],
+				"width": 612,
+				"height": 792,
+				"method": "embedded",
+				"status": "readable",
+				"warnings": [],
+				"elapsedMs": 0
+			}
+		],
+		"pageCount": 8,
+		"warnings": [],
+		"elapsedMs": 0
+	}
+}

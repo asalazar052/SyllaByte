@@ -2,12 +2,14 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { type ComponentRef, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
+import { AppCard } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Screen } from '@/components/ui/screen';
 import { SyllaColors } from '@/constants/theme';
 import { currentSemesterQuery, savedMaterialsQuery } from '@/db/queries';
 
+import { type MaterialKind, materialKind } from './material-kind';
 import { MaterialList } from './material-list';
 
 export function MaterialsScreen() {
@@ -15,15 +17,20 @@ export function MaterialsScreen() {
 	const { data: saved } = useLiveQuery(savedMaterialsQuery());
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [query, setQuery] = useState('');
+	const [kind, setKind] = useState<MaterialKind | 'all'>('all');
 	const input = useRef<ComponentRef<typeof TextInput>>(null);
 
 	const materials = saved.filter(({ course }) => course.semesterId === semester?.id);
 	const normalized = query.trim().toLowerCase().replace(/\s+/g, ' ');
-	const visible = materials.filter(({ item, course }) =>
+	const searched = materials.filter(({ item, course }) =>
 		`${course.code} ${course.title} ${item.title} ${item.details ?? ''}`
 			.toLowerCase()
 			.includes(normalized),
 	);
+	const visible = searched.filter(({ item }) => kind === 'all' || materialKind(item) === kind);
+	const books = visible.filter(({ item }) => materialKind(item) === 'book');
+	const online = visible.filter(({ item }) => materialKind(item) === 'online');
+	const onlineCount = materials.filter(({ item }) => materialKind(item) === 'online').length;
 	const courseCount = new Set(materials.map(({ course }) => course.id)).size;
 
 	function toggleSearch() {
@@ -97,32 +104,74 @@ export function MaterialsScreen() {
 						Found in your syllabi
 					</AppText>
 					<AppText className="text-[11px] text-sylla-blue">
-						{materials.length} {materials.length === 1 ? 'material' : 'materials'} ·{' '}
-						{courseCount} {courseCount === 1 ? 'course' : 'courses'}
+						{materials.length - onlineCount} books / readings · {onlineCount} online{' '}
+						{onlineCount === 1 ? 'resource' : 'resources'} · {courseCount}{' '}
+						{courseCount === 1 ? 'course' : 'courses'}
 					</AppText>
 				</View>
 			</View>
 
-			<View className="gap-2.5">
-				<View className="flex-row items-center justify-between gap-2">
-					<AppText variant="section" accessibilityRole="header">
-						On your bookshelf
-					</AppText>
-					<AppText variant="action" className="text-sylla-blue">
-						{visible.length} {visible.length === 1 ? 'book' : 'books'}
-					</AppText>
-				</View>
-				<MaterialList
-					materials={visible}
-					linkToCourse
-					emptyTitle={materials.length ? 'No materials found' : 'No saved materials yet'}
-					emptyMessage={
-						materials.length
-							? 'Try another title or course, or clear your search.'
-							: 'Review and add a syllabus to see them here.'
-					}
-				/>
+			<View
+				accessibilityRole="tablist"
+				accessibilityLabel="Material type"
+				className="flex-row flex-wrap gap-2"
+			>
+				{(
+					[
+						{ value: 'all', label: 'All materials' },
+						{ value: 'book', label: 'Books & readings' },
+						{ value: 'online', label: 'Online' },
+					] as const
+				).map((option) => (
+					<Pressable
+						key={option.value}
+						accessibilityRole="tab"
+						accessibilityState={{ selected: kind === option.value }}
+						onPress={() => setKind(option.value)}
+						className={`min-h-11 justify-center rounded-full border px-4 ${kind === option.value ? 'border-sylla-navy bg-sylla-navy' : 'border-sylla-border bg-sylla-surface'}`}
+					>
+						<AppText
+							variant="action"
+							className={kind === option.value ? 'text-white' : 'text-sylla-navy'}
+						>
+							{option.label}
+						</AppText>
+					</Pressable>
+				))}
 			</View>
+			{books.length > 0 && (
+				<View className="gap-2.5">
+					<View className="flex-row items-center justify-between gap-2">
+						<AppText variant="section" accessibilityRole="header">
+							On your bookshelf
+						</AppText>
+						<AppText variant="action" className="text-sylla-blue">
+							{books.length} {books.length === 1 ? 'item' : 'items'}
+						</AppText>
+					</View>
+					<MaterialList materials={books} linkToCourse />
+				</View>
+			)}
+			{online.length > 0 && (
+				<View className="gap-2.5">
+					<AppText variant="section" accessibilityRole="header">
+						Beyond the bookshelf
+					</AppText>
+					<MaterialList materials={online} linkToCourse />
+				</View>
+			)}
+			{visible.length === 0 && (
+				<AppCard>
+					<AppText variant="heading">
+						{materials.length ? 'No matching materials' : 'No saved materials yet'}
+					</AppText>
+					<AppText className="text-sylla-muted">
+						{materials.length
+							? 'Try another search or material filter.'
+							: 'Review and add a syllabus to see its materials here.'}
+					</AppText>
+				</AppCard>
+			)}
 
 			<AppText className="text-[10px] leading-[15px] text-sylla-muted">
 				Always confirm editions before buying.

@@ -1,14 +1,17 @@
 import { and, eq, sql } from 'drizzle-orm';
 
-import { SyllaColors } from '@/constants/theme';
+import { resolveCourseAppearance } from '@/lib/course-palette';
 import { type CourseDraft, validateDraft } from '@/lib/review-draft';
 
 import { db } from './client';
+import { gradingValues } from './grading';
 import {
 	courseMaterials,
 	courses,
 	events,
 	files,
+	gradingCategories,
+	gradingSchemes,
 	officeHours,
 	professors,
 	semesters,
@@ -60,6 +63,16 @@ export function saveReviewedCourse(draft: CourseDraft, syllabus: SyllabusUpload)
 			.values({ name: nullable(draft.professorName), email: nullable(draft.professorEmail) })
 			.returning()
 			.get();
+		const appearance = resolveCourseAppearance(
+			draft.code,
+			draft.title,
+			draft.appearance,
+			tx
+				.select({ accentColor: courses.accentColor })
+				.from(courses)
+				.where(eq(courses.semesterId, semester.id))
+				.all(),
+		);
 		const { id } = tx
 			.insert(courses)
 			.values({
@@ -72,9 +85,8 @@ export function saveReviewedCourse(draft: CourseDraft, syllabus: SyllabusUpload)
 				startTime: draft.startTime,
 				endTime: draft.endTime,
 				location: nullable(draft.location),
-				icon: 'courses',
-				iconBackground: SyllaColors.paleBlue,
-				isSample: true,
+				...appearance,
+				isSample: false,
 			})
 			.returning({ id: courses.id })
 			.get();
@@ -108,7 +120,9 @@ export function saveReviewedCourse(draft: CourseDraft, syllabus: SyllabusUpload)
 					courseId: id,
 					title: item.title.trim(),
 					date: item.date,
-					type: /exam|midterm|final/i.test(item.title) ? 'exam' : 'assignment',
+					type:
+						item.eventType ??
+						(/exam|midterm|final/i.test(item.title) ? 'exam' : 'assignment'),
 					startTime: item.time
 						? Number(item.time.slice(0, 2)) * 60 + Number(item.time.slice(3))
 						: null,
@@ -118,6 +132,10 @@ export function saveReviewedCourse(draft: CourseDraft, syllabus: SyllabusUpload)
 			tx.insert(courseMaterials)
 				.values({ courseId: id, title: item.title.trim(), details: nullable(item.details) })
 				.run();
+		if (draft.grading.categories.length) {
+			tx.insert(gradingSchemes).values({ courseId: id, notes: draft.grading.notes }).run();
+			tx.insert(gradingCategories).values(gradingValues(id, draft.grading)).run();
+		}
 		return id;
 	});
 }

@@ -21,6 +21,7 @@ export function PageHeader({
 	title,
 	description,
 	accessory,
+	onTitlePress,
 }: {
 	// The breadcrumb beside the chevron, which is also the back link, such as 'CALENDAR' or 'COURSES / CS 101'.
 	parent: string;
@@ -29,6 +30,7 @@ export function PageHeader({
 	onBack: () => void;
 	// Left out while the screen is still loading what it would be titled with.
 	title?: string;
+	onTitlePress?: () => void;
 	description?: string;
 	// Shown beside the title, such as a course's icon.
 	accessory?: ReactNode;
@@ -49,9 +51,24 @@ export function PageHeader({
 			</Pressable>
 			{(title || accessory) && (
 				<View className="flex-row items-center justify-between gap-4">
-					<AppText variant="title" accessibilityRole="header" className="min-w-0 flex-1">
-						{title}
-					</AppText>
+					{onTitlePress ? (
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel={`Edit course title: ${title}`}
+							onPress={onTitlePress}
+							className="min-h-11 min-w-0 flex-1 justify-center active:opacity-70"
+						>
+							<AppText variant="title">{title}</AppText>
+						</Pressable>
+					) : (
+						<AppText
+							variant="title"
+							accessibilityRole="header"
+							className="min-w-0 flex-1"
+						>
+							{title}
+						</AppText>
+					)}
 					{accessory}
 				</View>
 			)}

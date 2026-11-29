@@ -6,31 +6,14 @@ import { AppCard } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { savedDatesQuery, savedMaterialsQuery } from '@/db/queries';
+import { CourseGradeCard } from '@/features/grades/course-grade-card';
 
 export function CourseTools({ courseId }: { courseId: number }) {
 	const { data: materials } = useLiveQuery(savedMaterialsQuery(courseId), [courseId]);
 	const { data: dates } = useLiveQuery(savedDatesQuery(courseId), [courseId]);
 	return (
 		<View className="gap-3">
-			<AppCard className="gap-4 border-sylla-navy bg-sylla-navy">
-				<View className="flex-row items-center gap-3">
-					<AppIcon name="calculator" size={21} tintColor="#FFFFFF" />
-					<AppText variant="heading" className="flex-1 text-white">
-						Grade calculator
-					</AppText>
-					<AppText variant="caption" className="text-white/70">
-						Coming soon
-					</AppText>
-				</View>
-				<View className="flex-row items-center justify-between gap-3">
-					<AppText variant="title" className="text-white">
-						—
-					</AppText>
-					<AppText variant="caption" className="text-right text-white/70">
-						No grades added yet
-					</AppText>
-				</View>
-			</AppCard>
+			<CourseGradeCard courseId={courseId} />
 			<Pressable
 				accessibilityRole="button"
 				onPress={() =>

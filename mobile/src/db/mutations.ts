@@ -41,6 +41,14 @@ export function updateCourse(id: number, values: CourseEdit) {
 	db.update(courses).set(values).where(eq(courses.id, id)).run();
 }
 
+export function updateCourseTitle(id: number, title: string) {
+	const trimmed = title.trim();
+	if (!trimmed || trimmed.length > 200)
+		throw new Error('Enter a title between 1 and 200 characters.');
+	const result = db.update(courses).set({ title: trimmed }).where(eq(courses.id, id)).run();
+	if (result.changes !== 1) throw new Error('This course is no longer available.');
+}
+
 export function updateProfessor(id: number, values: ProfessorEdit) {
 	db.update(professors).set(values).where(eq(professors.id, id)).run();
 }
