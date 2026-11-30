@@ -57,9 +57,9 @@ mod.require = (specifier) => {
 			Pressable: 'Pressable',
 			Keyboard: { dismiss: () => events.push('dismiss') },
 		};
-	if (specifier === 'drizzle-orm/expo-sqlite')
+	if (specifier === '@/db/use-query')
 		return {
-			useLiveQuery: (q) => ({
+			useQuery: (q) => ({
 				updatedAt: 1,
 				data:
 					q === 'course'
@@ -70,11 +70,15 @@ mod.require = (specifier) => {
 			}),
 		};
 	if (specifier === '@/db/queries')
-		return { courseQuery: () => 'course', courseSyllabusQuery: () => 'syllabus' };
-	if (specifier === '@/db/grading')
 		return {
+			courseQuery: () => 'course',
+			courseSyllabusQuery: () => 'syllabus',
 			gradingCategoriesQuery: () => 'categories',
 			gradingSchemeQuery: () => 'schemes',
+		};
+	if (specifier === '@/domain/commands') return {};
+	if (specifier === '@/domain/grades/grading-draft')
+		return {
 			gradingDraft: (rows) => ({
 				notes: [],
 				categories: rows.map((c) => ({
@@ -84,15 +88,16 @@ mod.require = (specifier) => {
 				})),
 			}),
 		};
-	if (specifier === './grade-math') return load('src/features/grades/grade-math');
-	if (specifier === '@/features/pdf-reader/reader') return {};
-	if (specifier === '@/features/upload/parsing/grading') return {};
+	if (specifier === '@/domain/grades/grade-math') return load('src/domain/grades/grade-math');
+	if (specifier === '@/features/pdf-reader') return {};
+	if (specifier === '@/domain/extraction/grading') return {};
 	if (specifier === '@/lib/syllabus-storage') return {};
 	const named = {
 		'@/components/ui/app-button': 'AppButton',
 		'@/components/ui/app-card': 'AppCard',
 		'@/components/ui/app-icon': 'AppIcon',
 		'@/components/ui/app-text': 'AppText',
+		'@/components/ui/info-dialog': 'InfoDialog',
 		'@/components/ui/page-header': 'PageHeader',
 		'@/components/ui/screen': 'Screen',
 		'./grade-summary': 'GradeSummary',

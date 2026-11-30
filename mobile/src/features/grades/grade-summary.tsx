@@ -1,8 +1,7 @@
 import { View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-
-import { calculateGrade, formatWeight, type GradeEntry } from './grade-math';
+import { calculateGrade, formatWeight, type GradeEntry } from '@/domain/grades/grade-math';
 
 export function GradeSummary({
 	title,

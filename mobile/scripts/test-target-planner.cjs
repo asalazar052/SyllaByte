@@ -28,7 +28,7 @@ mod.require = (specifier) => {
 		const name = names[specifier.split('/').at(-1)];
 		return { [name]: name };
 	}
-	if (specifier === './grade-math') return load('src/features/grades/grade-math');
+	if (specifier.startsWith('@/domain/grades/')) return load(`src/${specifier.slice(2)}`);
 	return require(specifier);
 };
 const file = path.resolve(__dirname, '../src/features/grades/target-grade-planner.tsx');
@@ -104,7 +104,7 @@ console.log(
 	'PASS: target planner shows the Figma example, accepts preset/custom percentages, and hides stale or invalid projections.',
 );
 
-const { canPlanLastCategory, calculateTarget } = load('src/features/grades/grade-math');
+const { canPlanLastCategory, calculateTarget } = load('src/domain/grades/grade-math');
 const categories = [
 	{ name: 'Quizzes', weight: 2000, earned: 14, possible: 20 },
 	{ name: 'Assignments', weight: 3000, earned: 90, possible: 100 },

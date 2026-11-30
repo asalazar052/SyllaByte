@@ -1,8 +1,13 @@
-import { readPdf } from '@/features/pdf-reader/reader';
-import { PdfReaderError, type ReaderProgress, type ReadOptions } from '@/features/pdf-reader/types';
+import { parseSyllabus } from '@/domain/extraction/parse-syllabus';
+import type { ExtractionResult } from '@/domain/extraction/result';
+import {
+	PdfReaderError,
+	type ReaderProgress,
+	type ReadOptions,
+	readPdf,
+} from '@/features/pdf-reader';
 
-import type { ExtractionResult, ProcessingPhase } from './extraction-state';
-import { parseSyllabus } from './parsing/parse-syllabus';
+import type { ProcessingPhase } from './extraction-state';
 
 type Options = {
 	signal: AbortSignal;

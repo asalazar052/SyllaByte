@@ -1,9 +1,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { load, document, page } = require('./test-course-extraction.cjs');
-const { parseGrading } = load('src/features/upload/parsing/grading');
+const { parseGrading } = load('src/domain/extraction/grading');
 const { calculateTarget, calculateGrade, gradingProblem, parseWeight, parsePoints } = load(
-	'src/features/grades/grade-math',
+	'src/domain/grades/grade-math',
 );
 const parse = (text) => parseGrading(document(text));
 const compact = (r) => r.categories.map((c) => [c.name, c.weight]);

@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { AppIcon } from '@/components/ui/app-icon';
+import { SyllaColors } from '@/constants/theme';
 import { type Course } from '@/db/queries';
 
 // `width` and `height` are set as styles rather than as `w-${width}` classes. A class is only generated
@@ -9,12 +10,13 @@ import { type Course } from '@/db/queries';
 export function CourseIcon({
 	icon,
 	background,
-	color,
+	color = SyllaColors.navy,
 	width = 48,
 	height = 48,
 }: {
 	icon: Course['icon'];
 	background: Course['iconBackground'];
+	// The icon's color, which is the course's accent color so it matches the rest of the course.
 	color?: string;
 	width?: number;
 	height?: number;
@@ -24,7 +26,7 @@ export function CourseIcon({
 			className="items-center justify-center rounded-small"
 			style={{ width: width, height: height, backgroundColor: background }}
 		>
-			<AppIcon name={icon} tintColor={color} size={Math.min(width, height) / 2} />
+			<AppIcon name={icon} size={Math.min(width, height) / 2} tintColor={color} />
 		</View>
 	);
 }

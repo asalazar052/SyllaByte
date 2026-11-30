@@ -57,7 +57,7 @@ mod.require = (specifier) => {
 			.join('');
 		return { [name]: name };
 	}
-	if (specifier === '@/db/grading')
+	if (specifier === '@/domain/commands')
 		return {
 			saveScoreEntries(courseId, id, entries) {
 				if (failSave) throw new Error('disk full');
@@ -66,12 +66,12 @@ mod.require = (specifier) => {
 				saves.push(structuredClone(entries));
 				Object.assign(
 					category,
-					load('src/features/grades/score-entries').entryTotals(entries),
+					load('src/domain/grades/score-entries').entryTotals(entries),
 					{ entries },
 				);
 			},
 		};
-	if (specifier === './grade-math') return load('src/features/grades/grade-math');
+	if (specifier.startsWith('@/domain/grades/')) return load(`src/${specifier.slice(2)}`);
 	return require(specifier);
 };
 mod._compile(

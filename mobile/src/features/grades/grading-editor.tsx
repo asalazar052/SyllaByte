@@ -2,10 +2,14 @@ import { Pressable, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
+import { SourceNote } from '@/components/ui/source-note';
 import { TextField } from '@/components/ui/text-field';
-import { SourceNote } from '@/features/upload/source-note';
-
-import { formatWeight, type GradingDraft, gradingProblem, parseWeight } from './grade-math';
+import {
+	formatWeight,
+	type GradingDraft,
+	gradingProblem,
+	parseWeight,
+} from '@/domain/grades/grade-math';
 
 export function GradingEditor({
 	value,

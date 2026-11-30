@@ -4,10 +4,10 @@ import { Pressable, View } from 'react-native';
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
 import { TextField } from '@/components/ui/text-field';
-import { type SavedGradingCategory, saveScoreEntries } from '@/db/grading';
-
-import { parsePoints } from './grade-math';
-import { type ScoreEntry } from './score-entries';
+import { type SavedGradingCategory } from '@/db/queries';
+import { saveScoreEntries } from '@/domain/commands';
+import { parsePoints } from '@/domain/grades/grade-math';
+import { type ScoreEntry } from '@/domain/grades/score-entries';
 
 type EntryDraft = { id: string; name: string; earned: string; possible: string };
 function initialEntries(category: SavedGradingCategory): EntryDraft[] {

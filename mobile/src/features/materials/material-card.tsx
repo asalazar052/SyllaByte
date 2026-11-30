@@ -21,7 +21,7 @@ export function MaterialCard({
 }: {
 	title: string;
 	details: string | null;
-	course: Pick<Course, 'code' | 'title' | 'accentColor' | 'isSample'>;
+	course: Pick<Course, 'code' | 'title' | 'accentColor'>;
 	onPress?: () => void;
 }) {
 	const [opening, setOpening] = useState(false);
@@ -96,11 +96,6 @@ export function MaterialCard({
 						</Pressable>
 					)}
 				</View>
-				{course.isSample && (
-					<AppText variant="caption" className="text-sylla-brown">
-						Sample data
-					</AppText>
-				)}
 				{error && (
 					<AppText
 						accessibilityRole="alert"
@@ -127,9 +122,6 @@ export function MaterialCard({
 					<AppText className="text-[10px] text-sylla-muted" numberOfLines={2}>
 						{details}
 					</AppText>
-				)}
-				{course.isSample && (
-					<AppText className="text-[10px] text-sylla-brown">Sample data</AppText>
 				)}
 			</View>
 			{onPress && <AppIcon name="chevron" size={15} />}

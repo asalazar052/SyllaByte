@@ -1,5 +1,6 @@
-import type { ReaderProgress } from '@/features/pdf-reader/types';
-import type { CourseDraft, ExtractionSource } from '@/lib/review-draft';
+import type { CourseDraft } from '@/domain/course-draft';
+import type { ExtractionResult } from '@/domain/extraction/result';
+import type { ReaderProgress } from '@/features/pdf-reader';
 
 export const processingStages = [
 	{ phase: 'preparing', label: 'Preparing PDF', detail: 'Opening your syllabus on this device.' },
@@ -12,17 +13,6 @@ export const processingStages = [
 ] as const;
 export type ProcessingPhase = (typeof processingStages)[number]['phase'];
 export type ExtractionPhase = 'idle' | ProcessingPhase | 'ready';
-export type ExtractionResult = {
-	draft: CourseDraft;
-	warnings: string[];
-	sources: Partial<
-		Record<
-			Exclude<keyof CourseDraft, 'dates' | 'materials' | 'grading' | 'appearance'>,
-			ExtractionSource
-		>
-	>;
-	pageCount: number;
-};
 export type ExtractionState = {
 	phase: ExtractionPhase;
 	jobId: number | null;

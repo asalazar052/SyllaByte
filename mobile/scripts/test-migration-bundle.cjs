@@ -41,3 +41,30 @@ for (const stale of [
 console.log(
 	'PASS: actual Babel-inlined migration bundle contains completed SQL and rejects stale placeholder/comment-only migrations with recovery instructions.',
 );
+
+// A database that applied the notifications tables under their earlier number (0008_notifications, before the
+// grading migrations arrived) still gets 0012 without an error, and keeps its notifications.
+{
+	const fs = require('node:fs');
+	const path = require('node:path');
+	const { DatabaseSync } = require('node:sqlite');
+	const root = path.resolve(__dirname, '..');
+	const journal = JSON.parse(fs.readFileSync(path.join(root, 'drizzle/meta/_journal.json')));
+	const database = new DatabaseSync(':memory:');
+	for (const entry of journal.entries)
+		database.exec(fs.readFileSync(path.join(root, `drizzle/${entry.tag}.sql`), 'utf8'));
+	database.exec(
+		"INSERT INTO notifications(kind,dedupe_key,title,body,created_at) VALUES ('syllabus','k','t','b',1)",
+	);
+	const notifications = journal.entries.find((entry) => entry.tag.endsWith('_notifications'));
+	assert.ok(notifications, 'the notifications migration is in the journal');
+	const grading = journal.entries.find((entry) => entry.tag === '0011_grade_entries');
+	assert.ok(notifications.idx > grading.idx, 'it comes after the grading migrations');
+	assert.doesNotThrow(() =>
+		database.exec(fs.readFileSync(path.join(root, `drizzle/${notifications.tag}.sql`), 'utf8')),
+	);
+	assert.equal(database.prepare('SELECT count(*) AS n FROM notifications').get().n, 1);
+	console.log(
+		'PASS: the notifications migration can run again on a database that already has its tables.',
+	);
+}

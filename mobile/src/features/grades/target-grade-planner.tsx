@@ -6,8 +6,7 @@ import { AppCard } from '@/components/ui/app-card';
 import { AppText } from '@/components/ui/app-text';
 import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
-
-import { calculateTarget, type GradeEntry, parsePoints } from './grade-math';
+import { calculateTarget, type GradeEntry, parsePoints } from '@/domain/grades/grade-math';
 
 const presets = [9500, 9000, 8500, 8000, 7500, 7000, 6000];
 export function TargetGradePlanner({

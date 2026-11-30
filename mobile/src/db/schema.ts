@@ -95,7 +95,6 @@ export const courses = sqliteTable(
 		credits: integer('credits'),
 		icon: text('icon').$type<AppIconName>().notNull(),
 		iconBackground: text('icon_background').notNull(),
-		isSample: integer('is_sample', { mode: 'boolean' }).notNull().default(false),
 		// Marks the course's events on the calendar.
 		accentColor: text('accent_color').notNull().default(SyllaColors.blue),
 	},
@@ -191,10 +190,9 @@ export const files = sqliteTable(
 		bytes: integer('bytes').notNull(),
 		// MD5 of the file's contents, as 32 lowercase hex digits. Null where it can't be computed (the web build).
 		checksum: text('checksum'),
-		// Name of the retained copy in the app's syllabi folder. Null when no copy is kept (the web build, or a
-		// sample file that ships with the app).
+		// Name of the retained copy in the app's syllabi folder. Null when no copy is kept (the web build).
 		storagePath: text('storage_path'),
-		// When the user uploaded the file, in milliseconds since the epoch. Null for sample files.
+		// When the user uploaded the file, in milliseconds since the epoch.
 		uploadedAt: integer('uploaded_at'),
 	},
 	(table) => [
@@ -208,14 +206,47 @@ export const files = sqliteTable(
 	],
 );
 
-export const courseReviewFields = sqliteTable('course_review_fields', {
-	id: integer('id').primaryKey({ autoIncrement: true }),
-	courseId: integer('course_id')
-		.notNull()
-		.references(() => courses.id, { onDelete: 'cascade' }),
-	label: text('label').notNull(),
-	value: text('value').notNull(),
-});
+export const notificationKinds = ['reminder', 'syllabus'] as const;
+export type NotificationKind = (typeof notificationKinds)[number];
+
+// What the app has told the user, kept as it was said. A notification is written once, when it happens, so it
+// stays the same if the item behind it is later changed, and opening the list never has to work it out again.
+export const notifications = sqliteTable(
+	'notifications',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		kind: text('kind', { enum: notificationKinds }).notNull(),
+		// Says what the notification is about ('reminder:12:2026-09-20:540'), so recording it twice keeps one.
+		dedupeKey: text('dedupe_key').notNull().unique(),
+		title: text('title').notNull(),
+		body: text('body').notNull(),
+		// For a reminder, the kind of item it was for, which sets its icon and color.
+		eventType: text('event_type', { enum: eventTypes }),
+		// The item it opens. A notification outlives a deleted item, and then opens nothing.
+		eventId: integer('event_id').references(() => events.id, { onDelete: 'set null' }),
+		// The course it belongs to. Deleting a course deletes its notifications.
+		courseId: integer('course_id').references(() => courses.id, { onDelete: 'cascade' }),
+		// When it happened, in milliseconds since the epoch.
+		createdAt: integer('created_at').notNull(),
+		// When the user read it, or null while it is unread.
+		readAt: integer('read_at'),
+	},
+	(table) => [index('notifications_created_at_idx').on(table.createdAt)],
+);
+
+// The app's own bookkeeping, as opposed to settings the user chooses. It is a table of its own, so keeping it
+// up to date never counts as a change to settings.
+export const APP_STATE_ID = 1;
+
+export const appState = sqliteTable(
+	'app_state',
+	{
+		id: integer('id').primaryKey(),
+		// When the app last looked for reminders that had gone off, in milliseconds since the epoch.
+		notificationsCheckedAt: integer('notifications_checked_at'),
+	},
+	(table) => [check('app_state_single_row', sql`${table.id} = ${sql.raw(String(APP_STATE_ID))}`)],
+);
 
 export const semestersRelations = relations(semesters, ({ many }) => ({
 	courses: many(courses),
@@ -254,7 +285,7 @@ export const gradingCategories = sqliteTable(
 		earned: real('earned'),
 		possible: real('possible'),
 		entries: text('entries', { mode: 'json' })
-			.$type<import('@/features/grades/score-entries').ScoreEntry[]>()
+			.$type<import('@/domain/grades/score-entries').ScoreEntry[]>()
 			.notNull()
 			.default([]),
 		sourcePage: integer('source_page'),
@@ -282,7 +313,6 @@ export const officeHoursRelations = relations(officeHours, ({ one }) => ({
 export const coursesRelations = relations(courses, ({ one, many }) => ({
 	semester: one(semesters, { fields: [courses.semesterId], references: [semesters.id] }),
 	professor: one(professors, { fields: [courses.professorId], references: [professors.id] }),
-	reviewFields: many(courseReviewFields),
 	officeHours: many(officeHours),
 	events: many(events),
 	files: many(files),
@@ -297,6 +327,7 @@ export const eventsRelations = relations(events, ({ one }) => ({
 	course: one(courses, { fields: [events.courseId], references: [courses.id] }),
 }));
 
-export const courseReviewFieldsRelations = relations(courseReviewFields, ({ one }) => ({
-	course: one(courses, { fields: [courseReviewFields.courseId], references: [courses.id] }),
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+	event: one(events, { fields: [notifications.eventId], references: [events.id] }),
+	course: one(courses, { fields: [notifications.courseId], references: [courses.id] }),
 }));

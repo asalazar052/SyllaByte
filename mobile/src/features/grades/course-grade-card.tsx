@@ -1,16 +1,15 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { AppCard } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { gradingCategoriesQuery } from '@/db/grading';
-
-import { calculateGrade } from './grade-math';
+import { gradingCategoriesQuery } from '@/db/queries';
+import { useQuery } from '@/db/use-query';
+import { calculateGrade } from '@/domain/grades/grade-math';
 
 export function CourseGradeCard({ courseId }: { courseId: number }) {
-	const { data: categories } = useLiveQuery(gradingCategoriesQuery(courseId), [courseId]);
+	const { data: categories } = useQuery(gradingCategoriesQuery(courseId), [courseId]);
 	const result = calculateGrade(categories);
 	return (
 		<Pressable

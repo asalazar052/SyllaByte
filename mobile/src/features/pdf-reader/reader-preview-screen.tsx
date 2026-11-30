@@ -6,7 +6,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppCard } from '@/components/ui/app-card';
 import { AppText } from '@/components/ui/app-text';
 import { Screen } from '@/components/ui/screen';
-import { useSyllabusPicker } from '@/features/upload/syllabus-picker';
+import { useSyllabusPicker } from '@/features/upload';
 
 import { readerAvailable, readPdf } from './reader';
 import { readerError } from './reader-core';

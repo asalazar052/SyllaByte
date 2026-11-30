@@ -6,6 +6,7 @@ const Module = require('node:module');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const ts = require('typescript');
+const { createTableRelationsHelpers, extractTablesRelationalConfig } = require('drizzle-orm');
 const { BaseSQLiteDatabase, SQLiteSyncDialect } = require('drizzle-orm/sqlite-core');
 const { BetterSQLiteSession } = require('drizzle-orm/better-sqlite3/session');
 
@@ -78,7 +79,7 @@ const client = {
 	},
 };
 const dialect = new SQLiteSyncDialect();
-const db = new BaseSQLiteDatabase('sync', dialect, new BetterSQLiteSession(client, dialect));
+let db = new BaseSQLiteDatabase('sync', dialect, new BetterSQLiteSession(client, dialect));
 const files = new Map([['source.pdf', Buffer.from('%PDF-1.4\nOriginal syllabus bytes')]]);
 const shares = [];
 let nativeReady = false;
@@ -112,6 +113,8 @@ class File extends Directory {
 		files.delete(this.uri);
 	}
 }
+// Saving a course copies the picked PDF into the app first; these tests give it the copy they want recorded.
+const retainStub = { retainSyllabus: async () => retainStub.next, removeSyllabus() {} };
 const cache = new Map();
 function load(relative) {
 	const filename = path.resolve(root, relative);
@@ -138,7 +141,11 @@ function load(relative) {
 			return { default: 'Pdf' };
 		}
 		if (specifier === '@/components/ui/app-text') return { AppText: 'Text' };
-		if (specifier === './client') return { db };
+		if (specifier === './client' || specifier === '@/db/client') return { db };
+		if (specifier === 'expo-sqlite')
+			return { addDatabaseChangeListener: () => ({ remove() {} }) };
+		if (specifier === '@/lib/syllabus-storage' && filename.includes('/src/domain/'))
+			return retainStub;
 		if (specifier === 'expo-file-system')
 			return { File, Directory, Paths: { document: 'documents', cache: 'cache' } };
 		if (specifier === 'expo-sharing')
@@ -167,6 +174,20 @@ function load(relative) {
 }
 
 async function main() {
+	// Commands read with relational queries, so the database needs the schema's relations, as the app's does.
+	const fullSchema = load('src/db/schema.ts');
+	const tablesConfig = extractTablesRelationalConfig(fullSchema, createTableRelationsHelpers);
+	const relational = {
+		fullSchema,
+		schema: tablesConfig.tables,
+		tableNamesMap: tablesConfig.tableNamesMap,
+	};
+	db = new BaseSQLiteDatabase(
+		'sync',
+		dialect,
+		new BetterSQLiteSession(client, dialect, relational),
+		relational,
+	);
 	// A PDF that keeps its pages in a compressed object stream, which scanning the bytes can't count.
 	files.set('source.pdf', compressedPdf(3));
 	files.set('damaged.pdf', Buffer.from('%PDF-1.4\nOriginal syllabus bytes'));
@@ -201,9 +222,10 @@ async function main() {
 	files.set('documents/syllabi/empty.pdf', Buffer.alloc(0));
 	await assert.rejects(storage.resolveSyllabus('empty.pdf'), /empty/);
 
-	const { createSampleDraft, validateDraft } = load('src/lib/review-draft.ts');
-	const draft = createSampleDraft();
-	assert.equal(validateDraft(draft), null, 'sample items no longer require review confirmation');
+	const { validateDraft } = load('src/domain/course-draft.ts');
+	const { createCourseDraft } = require('./fixtures/course-draft.cjs');
+	const draft = createCourseDraft();
+	assert.equal(validateDraft(draft), null, 'items no longer require review confirmation');
 	const requiredOnly = {
 		...draft,
 		credits: '',
@@ -228,8 +250,22 @@ async function main() {
 	draft.materials.forEach((item) => {
 		item.confirmed = true;
 	});
-	const { saveReviewedCourse } = load('src/db/save-course.ts');
-	const { nextCourseColor, coursePalette } = load('src/lib/course-palette.ts');
+	const { saveSyllabusCourse } = load('src/domain/commands/syllabus.ts');
+	async function saveReviewedCourse(reviewed, syllabus) {
+		retainStub.next = {
+			path: syllabus.storagePath,
+			bytes: syllabus.bytes,
+			pages: syllabus.pageCount,
+			checksum: syllabus.checksum,
+		};
+		return saveSyllabusCourse(reviewed, {
+			uri: 'picked.pdf',
+			name: syllabus.filename,
+			size: syllabus.bytes,
+			uploadedAt: syllabus.uploadedAt,
+		});
+	}
+	const { nextCourseColor, coursePalette } = load('src/domain/course-appearance.ts');
 	assert.equal(nextCourseColor([]), coursePalette[0]);
 	assert.equal(
 		nextCourseColor([{ accentColor: coursePalette[0].accentColor }]),
@@ -237,7 +273,7 @@ async function main() {
 	);
 	assert.equal(nextCourseColor(coursePalette.slice(0, 3)), coursePalette[3]);
 	const selectedAt = 1793142000000;
-	const savedId = saveReviewedCourse(draft, {
+	const savedId = await saveReviewedCourse(draft, {
 		filename: 'My original syllabus.pdf',
 		storagePath: name,
 		bytes: retained.bytes,
@@ -253,7 +289,7 @@ async function main() {
 		appearance: { icon: 'feather', color: 'purple' },
 		materials: [{ ...draft.materials[0], include: true }],
 	};
-	const styledId = saveReviewedCourse(styledDraft, {
+	const styledId = await saveReviewedCourse(styledDraft, {
 		filename: 'Style.pdf',
 		storagePath: null,
 		bytes: 10,
@@ -279,8 +315,9 @@ async function main() {
 	);
 	assert.equal(materialCourse.icon, 'feather');
 	const otherIcon = sqlite.prepare('SELECT icon FROM courses WHERE id=?').get(savedId).icon;
-	const { updateCourseAppearance } = load('src/db/course-appearance.ts');
-	const { updateCourseTitle } = load('src/db/mutations.ts');
+	const { updateCourseAppearance, updateCourseCode, updateCourseTitle } = load(
+		'src/domain/commands/courses.ts',
+	);
 	updateCourseTitle(styledId, '  Renamed course  ');
 	assert.equal(
 		sqlite.prepare('SELECT title FROM courses WHERE id=?').get(styledId).title,
@@ -289,6 +326,32 @@ async function main() {
 	assert.throws(() => updateCourseTitle(styledId, '   '));
 	assert.throws(() => updateCourseTitle(styledId, 'x'.repeat(201)));
 	assert.throws(() => updateCourseTitle(-999, 'Missing course'));
+
+	// Course codes: trimmed, never blank or over 40 characters, and unique within a semester ignoring capitals.
+	const codeOf = (id) => sqlite.prepare('SELECT code FROM courses WHERE id=?').get(id).code;
+	updateCourseCode(styledId, '  style 102 ');
+	assert.equal(codeOf(styledId), 'style 102');
+	assert.throws(() => updateCourseCode(styledId, 'cs 240'), /already uses that code/);
+	assert.equal(codeOf(styledId), 'style 102', 'A refused code leaves the old one');
+	updateCourseCode(styledId, 'STYLE 102');
+	assert.equal(codeOf(styledId), 'STYLE 102', 'A course can change the capitals of its own code');
+	assert.throws(() => updateCourseCode(styledId, '   '));
+	assert.throws(() => updateCourseCode(styledId, 'x'.repeat(41)));
+	assert.throws(() => updateCourseCode(-999, 'MISSING 1'), /no longer available/);
+	const otherSemester = sqlite
+		.prepare("INSERT INTO semesters(name) VALUES ('Spring 2027') RETURNING id")
+		.get().id;
+	const otherCourse = sqlite
+		.prepare(
+			"INSERT INTO courses(semester_id,code,title,icon,icon_background) VALUES (?,'OTHER 1','Other term','courses','#fff') RETURNING id",
+		)
+		.get(otherSemester).id;
+	updateCourseCode(styledId, 'other 1');
+	assert.equal(codeOf(styledId), 'other 1', 'Another semester may reuse a code');
+	assert.equal(codeOf(otherCourse), 'OTHER 1', 'The other course is untouched');
+	sqlite.prepare('DELETE FROM courses WHERE id=?').run(otherCourse);
+	sqlite.prepare('DELETE FROM semesters WHERE id=?').run(otherSemester);
+	updateCourseCode(styledId, 'STYLE 101');
 
 	updateCourseAppearance(styledId, { icon: 'brain', color: null });
 	let changedStyle = sqlite
@@ -318,8 +381,12 @@ async function main() {
 	);
 	sqlite.prepare('DELETE FROM courses WHERE id=?').run(styledId);
 	// Grading data is saved with new courses and can be edited without losing entered points.
-	const { parseGrading } = load('src/features/upload/parsing/grading.ts');
-	const grading = load('src/db/grading.ts');
+	const { parseGrading } = load('src/domain/extraction/grading.ts');
+	const grading = {
+		...load('src/db/queries.ts'),
+		...load('src/domain/commands/grades.ts'),
+		...load('src/domain/grades/grading-draft.ts'),
+	};
 	const gradeDraft = {
 		...draft,
 		code: 'GRADE 101',
@@ -334,7 +401,7 @@ async function main() {
 			],
 		}),
 	};
-	const gradeId = saveReviewedCourse(gradeDraft, {
+	const gradeId = await saveReviewedCourse(gradeDraft, {
 		filename: 'Grades.pdf',
 		storagePath: null,
 		bytes: 10,
@@ -472,7 +539,7 @@ async function main() {
 		'Migration must preserve existing attachment paths',
 	);
 	// Real extracted courses are ordinary courses, and only included, resolved events are saved.
-	const { parseSyllabus } = load('src/features/upload/parsing/parse-syllabus.ts');
+	const { parseSyllabus } = load('src/domain/extraction/parse-syllabus.ts');
 	const parsed = parseSyllabus({
 		pages: [
 			{
@@ -492,7 +559,7 @@ async function main() {
 		elapsedMs: 0,
 	});
 	assert.equal(validateDraft(parsed.draft), null);
-	const parsedId = saveReviewedCourse(parsed.draft, {
+	const parsedId = await saveReviewedCourse(parsed.draft, {
 		filename: 'Cell Biology.pdf',
 		storagePath: name,
 		bytes: retained.bytes,
@@ -502,11 +569,9 @@ async function main() {
 	});
 	assert.deepEqual(
 		{
-			...sqlite
-				.prepare('SELECT code, title, is_sample FROM courses WHERE id=?')
-				.get(parsedId),
+			...sqlite.prepare('SELECT code, title FROM courses WHERE id=?').get(parsedId),
 		},
-		{ code: 'BIO 111', title: 'Cell Biology', is_sample: 0 },
+		{ code: 'BIO 111', title: 'Cell Biology' },
 	);
 	assert.deepEqual(
 		sqlite

@@ -11,7 +11,9 @@ function load(relative) {
 		? base
 		: fs.existsSync(`${base}.ts`)
 			? `${base}.ts`
-			: `${base}.js`;
+			: fs.existsSync(path.join(base, 'index.ts'))
+				? path.join(base, 'index.ts')
+				: `${base}.js`;
 	if (filename.endsWith('.js')) return require(filename);
 	if (cache.has(filename)) return cache.get(filename).exports;
 	const mod = new Module(filename, module);
@@ -29,13 +31,13 @@ function load(relative) {
 	);
 	return mod.exports;
 }
-const { parseSyllabus } = load('src/features/upload/parsing/parse-syllabus');
+const { parseSyllabus } = load('src/domain/extraction/parse-syllabus');
 const { findDates, findDays, findTimeRange, findEventTime } = load(
-	'src/features/upload/parsing/dates-and-times',
+	'src/domain/extraction/dates-and-times',
 );
 const { extractionReducer, initialExtraction } = load('src/features/upload/extraction-state');
 const { createCourseExtractor } = load('src/features/upload/extract-course');
-const { validateDraft } = load('src/lib/review-draft');
+const { validateDraft } = load('src/domain/course-draft');
 function page(text, number = 1, spans = []) {
 	return {
 		page: number,

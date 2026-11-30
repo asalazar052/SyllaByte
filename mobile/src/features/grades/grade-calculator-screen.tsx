@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Keyboard, Pressable, View } from 'react-native';
@@ -7,21 +6,23 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppCard } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
+import { InfoDialog } from '@/components/ui/info-dialog';
 import { PageHeader } from '@/components/ui/page-header';
 import { Screen } from '@/components/ui/screen';
 import {
+	courseQuery,
+	courseSyllabusQuery,
 	gradingCategoriesQuery,
-	gradingDraft,
 	gradingSchemeQuery,
-	saveGradeTarget,
-	saveGrading,
-} from '@/db/grading';
-import { courseQuery, courseSyllabusQuery } from '@/db/queries';
-import { readPdf } from '@/features/pdf-reader/reader';
-import { parseGrading } from '@/features/upload/parsing/grading';
+} from '@/db/queries';
+import { useQuery } from '@/db/use-query';
+import { saveGradeTarget, saveGrading } from '@/domain/commands';
+import { parseGrading } from '@/domain/extraction/grading';
+import { canPlanLastCategory, type GradingDraft, gradingProblem } from '@/domain/grades/grade-math';
+import { gradingDraft } from '@/domain/grades/grading-draft';
+import { readPdf } from '@/features/pdf-reader';
 import { resolveSyllabus } from '@/lib/syllabus-storage';
 
-import { canPlanLastCategory, type GradingDraft, gradingProblem } from './grade-math';
 import { GradeSummary } from './grade-summary';
 import { GradingEditor } from './grading-editor';
 import { ScoreRow } from './score-row';
@@ -34,12 +35,12 @@ export function GradeCalculatorScreen() {
 }
 
 function Calculator({ id }: { id: number }) {
-	const { data: course, updatedAt } = useLiveQuery(courseQuery(id), [id]);
-	const { data: categories, updatedAt: categoriesAt } = useLiveQuery(gradingCategoriesQuery(id), [
+	const { data: course, updatedAt } = useQuery(courseQuery(id), [id]);
+	const { data: categories, updatedAt: categoriesAt } = useQuery(gradingCategoriesQuery(id), [
 		id,
 	]);
-	const { data: schemes } = useLiveQuery(gradingSchemeQuery(id), [id]);
-	const { data: syllabus } = useLiveQuery(courseSyllabusQuery(id), [id]);
+	const { data: schemes } = useQuery(gradingSchemeQuery(id), [id]);
+	const { data: syllabus } = useQuery(courseSyllabusQuery(id), [id]);
 	const [draft, setDraft] = useState<GradingDraft | null>(null);
 	const [invalid, setInvalid] = useState<Record<number, boolean>>({});
 	const [dirty, setDirty] = useState<Record<number, boolean>>({});
@@ -118,6 +119,18 @@ function Calculator({ id }: { id: number }) {
 	const problem = gradingProblem(saved);
 	return (
 		<Screen>
+			<InfoDialog visible={help} title="How it works" onClose={() => setHelp(false)}>
+				<AppText>
+					Add quizzes, assignments, and other entries under each category. We total their
+					earned and possible points, then multiply each category percentage by its
+					syllabus weight, then divide by the total weight of categories with scores.
+					Blank categories are excluded; zero earned points counts.
+				</AppText>
+				<AppText variant="caption">
+					This is a running estimate. Category averages can change as more work is graded.
+					Apply dropped scores, penalties, or replacement rules to the points you enter.
+				</AppText>
+			</InfoDialog>
 			<PageHeader
 				parent={`${course?.code ?? 'COURSE'} / GRADE CALCULATOR`}
 				backLabel="Back to course"
@@ -127,7 +140,7 @@ function Calculator({ id }: { id: number }) {
 					<Pressable
 						accessibilityRole="button"
 						accessibilityLabel="How the grade calculator works"
-						onPress={() => setHelp((v) => !v)}
+						onPress={() => setHelp(true)}
 						className="min-h-11 min-w-11 items-center justify-center"
 					>
 						<AppIcon name="circleHelp" size={21} />
@@ -145,23 +158,6 @@ function Calculator({ id }: { id: number }) {
 						entries={categories}
 						invalid={Object.values(invalid).some(Boolean)}
 					/>
-					{help && (
-						<AppCard>
-							<AppText variant="heading">How it works</AppText>
-							<AppText>
-								Add quizzes, assignments, and other entries under each category. We
-								total their earned and possible points, then multiply each category
-								percentage by its syllabus weight, then divide by the total weight
-								of categories with scores. Blank categories are excluded; zero
-								earned points counts.
-							</AppText>
-							<AppText variant="caption">
-								This is a running estimate. Category averages can change as more
-								work is graded. Apply dropped scores, penalties, or replacement
-								rules to the points you enter.
-							</AppText>
-						</AppCard>
-					)}
 					{draft ? (
 						<AppCard>
 							<AppText variant="heading">

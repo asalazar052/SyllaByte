@@ -7,16 +7,16 @@ import { AppCard } from '@/components/ui/app-card';
 import { AppText } from '@/components/ui/app-text';
 import { DateField } from '@/components/ui/date-field';
 import { DaysField } from '@/components/ui/days-field';
+import { SourceNote } from '@/components/ui/source-note';
 import { TextField } from '@/components/ui/text-field';
 import { TimeField, TimeRangeField } from '@/components/ui/time-range-field';
-import { GradingEditor } from '@/features/grades/grading-editor';
-import { requestReminderPermission } from '@/features/reminders/reminders';
-import { clockToMinutes, dateToIso, isoToDate, minutesToClock } from '@/lib/format';
-import type { CourseDraft } from '@/lib/review-draft';
+import type { CourseDraft } from '@/domain/course-draft';
+import { GradingEditor } from '@/features/grades';
+import { toIsoDate } from '@/lib/dates';
+import { clockToMinutes, isoToDate, minutesToClock } from '@/lib/format';
 
 import { CourseAppearancePicker } from './course-appearance-picker';
 import { SemesterField } from './semester-field';
-import { SourceNote } from './source-note';
 import { useSyllabusPicker } from './syllabus-picker';
 
 const DEFAULT_TIME = 9 * 60;
@@ -250,7 +250,7 @@ export function ReviewForm() {
 										<DateField
 											label="Date"
 											value={isoToDate(item.date)}
-											onChange={(date) => change({ date: dateToIso(date) })}
+											onChange={(date) => change({ date: toIsoDate(date) })}
 										/>
 										{timeMinutes === null ? (
 											<Pressable
@@ -385,8 +385,6 @@ export function ReviewForm() {
 								: {}),
 						})
 					) {
-						// The saved dates carry reminders, so this is the moment to ask to send notifications.
-						void requestReminderPermission();
 						clear();
 						router.replace('/courses');
 					}

@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const { load, document, page } = require('./test-course-extraction.cjs');
-const { parseSyllabus } = load('src/features/upload/parsing/parse-syllabus');
-const { cleanLine } = load('src/features/upload/parsing/document-lines');
-const { findDays } = load('src/features/upload/parsing/dates-and-times');
+const { parseSyllabus } = load('src/domain/extraction/parse-syllabus');
+const { cleanLine } = load('src/domain/extraction/document-lines');
+const { findDays } = load('src/domain/extraction/dates-and-times');
 const fixture = require('./fixtures/course-extraction/crosslisted-syllabus.json');
 const parse = (...pages) => parseSyllabus(document(...pages));
 
