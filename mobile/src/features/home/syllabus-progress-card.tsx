@@ -5,11 +5,8 @@ import { cardClassName } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { processingStages, useSyllabusPicker } from '@/features/upload';
-
-// The reader reports which stage it is in, not how far through it is, so the bar can only move in steps that
-// don't match the time they take. It stays off until the reader reports real progress.
-const SHOW_PROGRESS_BAR = false;
+import { SyllaColors } from '@/constants/theme';
+import { processingProgress, processingStages, useSyllabusPicker } from '@/features/upload';
 
 // Where a syllabus that is being read, or is waiting for review, stands. It shows nothing when there is no
 // upload under way, and goes once the course has been saved.
@@ -19,7 +16,7 @@ export function SyllabusProgressCard() {
 	const ready = extraction.phase === 'ready';
 	const step = processingStages.findIndex((stage) => stage.phase === extraction.phase);
 	const stage = processingStages[step];
-	const progress = ready ? 1 : (step + 1) / (processingStages.length + 1);
+	const progress = processingProgress(extraction);
 	const title = ready ? 'Your syllabus is ready to review' : stage.label;
 	const detail = ready
 		? file.name
@@ -36,7 +33,7 @@ export function SyllabusProgressCard() {
 		>
 			<View className="flex-row items-center gap-3">
 				<View className="size-[38px] items-center justify-center rounded-small bg-sylla-paleBlue/60">
-					<AppIcon name="scan" size={20} />
+					<AppIcon name="scan" size={20} tintColor={SyllaColors.blue} />
 				</View>
 				<View className="min-w-0 flex-1 gap-1">
 					<AppText className="font-inter-semibold text-[13px]" numberOfLines={1}>
@@ -47,7 +44,7 @@ export function SyllabusProgressCard() {
 					</AppText>
 				</View>
 			</View>
-			{SHOW_PROGRESS_BAR && <ProgressBar progress={progress} />}
+			<ProgressBar progress={progress} />
 			<AppText variant="action" className="text-sylla-blue">
 				{ready ? 'Review details →' : 'View progress →'}
 			</AppText>

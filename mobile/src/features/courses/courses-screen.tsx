@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -16,6 +16,7 @@ import { useSearch } from '@/hooks/use-search';
 import { plural } from '@/lib/plural';
 
 import { CourseCard } from './course-card';
+import { SemesterSwitcher } from './semester-switcher';
 
 export function CoursesScreen() {
 	const {
@@ -30,7 +31,13 @@ export function CoursesScreen() {
 	} = useSyllabusPicker();
 	const { data: semesters } = useQuery(semestersQuery());
 	const [selectedSemesterId, setSelectedSemesterId] = useState<number | null>(null);
-	const semester = semesters.find((item) => item.id === selectedSemesterId) ?? semesters[0];
+	// A link from elsewhere (such as the settings list of semesters) can ask for a particular semester, and wins
+	// over the last pick. It is cleared once the person picks for themselves, so following the same link again
+	// still switches.
+	const { semester: requestedSemester } = useLocalSearchParams<{ semester?: string }>();
+	const requestedId = requestedSemester ? Number(requestedSemester) : null;
+	const shownSemesterId = requestedId ?? selectedSemesterId;
+	const semester = semesters.find((item) => item.id === shownSemesterId) ?? semesters[0];
 	const courses = useSemesterCourses(semester?.id);
 	const search = useSearch();
 	const visible = filterCourses(courses, search.query);
@@ -57,29 +64,15 @@ export function CoursesScreen() {
 			/>
 
 			<View className="gap-3">
-				{semesters.length > 1 && (
-					<View className="flex-row flex-wrap gap-2">
-						{semesters.map((item) => (
-							<Pressable
-								key={item.id}
-								accessibilityRole="button"
-								accessibilityState={{ selected: semester?.id === item.id }}
-								onPress={() => setSelectedSemesterId(item.id)}
-								className={
-									semester?.id === item.id
-										? 'min-h-11 justify-center rounded-small bg-sylla-paleBlue px-3'
-										: 'min-h-11 justify-center rounded-small border border-sylla-border px-3'
-								}
-							>
-								<AppText variant="action">{item.name}</AppText>
-							</Pressable>
-						))}
-					</View>
-				)}
 				<View className="flex-row flex-wrap items-center justify-between gap-2">
-					<AppText variant="section" accessibilityRole="header">
-						{semester?.name}
-					</AppText>
+					<SemesterSwitcher
+						semesters={semesters}
+						selectedId={semester?.id}
+						onSelect={(id) => {
+							setSelectedSemesterId(id);
+							if (requestedSemester) router.setParams({ semester: undefined });
+						}}
+					/>
 					<AppText variant="action" className="text-sylla-blue">
 						{courses.length} courses · {credits} credits
 					</AppText>

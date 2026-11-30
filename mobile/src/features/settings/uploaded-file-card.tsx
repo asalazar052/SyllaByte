@@ -12,13 +12,7 @@ import { formatBytes, joinParts } from '@/lib/format';
 import { plural } from '@/lib/plural';
 import { shareSyllabus } from '@/lib/syllabus-storage';
 
-type UploadedFileCardProps = {
-	file: UploadedFile;
-	// 0 to 1, for a file that is still being read. Omitted once it is done.
-	processing?: number;
-};
-
-export function UploadedFileCard({ file, processing }: UploadedFileCardProps) {
+export function UploadedFileCard({ file }: { file: UploadedFile }) {
 	const [confirming, setConfirming] = useState(false);
 	const [working, setWorking] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -137,7 +131,6 @@ export function UploadedFileCard({ file, processing }: UploadedFileCardProps) {
 					{error}
 				</AppText>
 			)}
-			{processing !== undefined && <ProcessingProgress value={processing} />}
 
 			<ConfirmDialog
 				visible={confirming}
@@ -154,24 +147,60 @@ export function UploadedFileCard({ file, processing }: UploadedFileCardProps) {
 	);
 }
 
-function ProcessingProgress({ value }: { value: number }) {
-	const percent = Math.round(value * 100);
+// A file that is still being read, or is waiting for review, so it isn't saved yet. Pressing it opens the upload.
+export function InProgressFileCard({
+	filename,
+	title,
+	progress,
+	ready,
+}: {
+	filename: string;
+	title: string;
+	// 0 to 1, how far along the reader is.
+	progress: number;
+	ready: boolean;
+}) {
+	const percent = Math.round(progress * 100);
 	return (
-		<>
-			<View
-				accessibilityRole="progressbar"
-				accessibilityLabel="Processing"
-				accessibilityValue={{ min: 0, max: 100, now: percent }}
-				className="h-[5px] overflow-hidden rounded-full bg-sylla-paleBlue"
-			>
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel={`${title}. ${filename}`}
+			accessibilityHint="Opens the upload"
+			onPress={() => router.push('/upload')}
+		>
+			<AppCard className="gap-2 p-3 active:opacity-75">
+				<View className="flex-row items-center gap-3">
+					<View className="h-9 w-9 items-center justify-center rounded-small bg-sylla-paleBlue">
+						<AppIcon name="scan" size={19} />
+					</View>
+					<View className="min-w-0 flex-1 gap-1">
+						<AppText variant="label">{title}</AppText>
+						<AppText
+							variant="micro"
+							numberOfLines={1}
+							ellipsizeMode="middle"
+							className="text-sylla-muted"
+						>
+							{filename}
+						</AppText>
+					</View>
+					<AppIcon name="chevron" size={15} />
+				</View>
 				<View
-					className="h-full rounded-full bg-sylla-blue"
-					style={{ width: `${percent}%` }}
-				/>
-			</View>
-			<AppText variant="caption" className="text-sylla-muted">
-				Processing · {percent}%
-			</AppText>
-		</>
+					accessibilityRole="progressbar"
+					accessibilityLabel="Processing"
+					accessibilityValue={{ min: 0, max: 100, now: percent }}
+					className="h-[5px] overflow-hidden rounded-full bg-sylla-paleBlue"
+				>
+					<View
+						className="h-full rounded-full bg-sylla-blue"
+						style={{ width: `${percent}%` }}
+					/>
+				</View>
+				<AppText variant="caption" className="text-sylla-muted">
+					{ready ? 'Ready to review' : `Processing · ${percent}%`}
+				</AppText>
+			</AppCard>
+		</Pressable>
 	);
 }

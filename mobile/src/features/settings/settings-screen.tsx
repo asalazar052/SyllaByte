@@ -101,7 +101,12 @@ export function SettingsScreen() {
 							title={semester.name}
 							description={semesterSummary(semester, courses)}
 							chevron
-							onPress={() => router.push('/courses')}
+							onPress={() =>
+								router.push({
+									pathname: '/courses',
+									params: { semester: semester.id },
+								})
+							}
 						/>
 					))}
 				</SettingsGroup>

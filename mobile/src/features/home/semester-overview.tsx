@@ -39,8 +39,11 @@ function Emblem({ look }: { look: EmblemLook }) {
 			style={{ backgroundColor: look.background, transform: [{ rotate: '7deg' }] }}
 		>
 			<AppIcon name={look.icon} size={26} tintColor={look.color} />
-			<View className="h-0.5 w-7" style={{ backgroundColor: look.color }} />
-			<View className="h-0.5 w-[19px]" style={{ backgroundColor: look.color }} />
+			{/* The icon is centered, but the two lines under it start at the same left edge. */}
+			<View className="w-7 items-start gap-[7px]">
+				<View className="h-0.5 w-7" style={{ backgroundColor: look.color }} />
+				<View className="h-0.5 w-[19px]" style={{ backgroundColor: look.color }} />
+			</View>
 		</View>
 	);
 }

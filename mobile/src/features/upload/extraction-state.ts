@@ -56,3 +56,20 @@ export function extractionReducer(
 		return { ...state, phase: action.phase, progress: action.progress ?? state.progress };
 	return { ...state, phase: 'ready', progress: null, result: action.result };
 }
+
+// How far along an upload is, from 0 to 1. While pages are being read it follows the reader, which reports each
+// page as it starts (so a page counts as done once the next one begins); the other stages sit at fixed points
+// around that.
+const PREPARING = 0.05;
+const READING_SPAN = 0.85;
+const EXTRACTING = 0.93;
+export function processingProgress(extraction: ExtractionState) {
+	if (extraction.phase === 'ready') return 1;
+	if (extraction.phase === 'extracting') return EXTRACTING;
+	if (extraction.phase === 'reading') {
+		const reading = extraction.progress;
+		if (!reading?.pageCount) return PREPARING;
+		return PREPARING + READING_SPAN * ((reading.page - 1) / reading.pageCount);
+	}
+	return PREPARING;
+}

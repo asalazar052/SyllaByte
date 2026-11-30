@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { ActionMenu } from '@/components/ui/action-menu';
 import { goBackOr, PageHeader } from '@/components/ui/page-header';
+import { useSemesterCourses } from '@/db/hooks';
 import { type CourseDetail } from '@/db/queries';
 
 import { CourseIcon } from './course-icon';
@@ -13,6 +14,7 @@ import { DeleteCourseDialog } from './delete-course-dialog';
 // changing how the course looks or deleting it.
 export function CourseHeader({ course }: { course: CourseDetail | undefined }) {
 	const [deleting, setDeleting] = useState(false);
+	const semesterCourses = useSemesterCourses(course?.semesterId);
 	return (
 		<View>
 			<PageHeader
@@ -58,6 +60,8 @@ export function CourseHeader({ course }: { course: CourseDetail | undefined }) {
 				<DeleteCourseDialog
 					id={course.id}
 					code={course.code}
+					semesterName={course.semester.name}
+					isLastInSemester={semesterCourses.length === 1}
 					visible={deleting}
 					onClose={() => setDeleting(false)}
 					onDeleted={() => router.replace('/courses')}

@@ -2,7 +2,15 @@ import { and, eq, ne, sql } from 'drizzle-orm';
 
 import { invalidateTables } from '@/db/change-bus';
 import { db } from '@/db/client';
-import { courseMaterials, courses, events, files, officeHours, professors } from '@/db/schema';
+import {
+	courseMaterials,
+	courses,
+	events,
+	files,
+	officeHours,
+	professors,
+	semesters,
+} from '@/db/schema';
 import { removeSyllabus } from '@/lib/syllabus-storage';
 
 import {
@@ -105,7 +113,8 @@ export function saveOfficeHours(professorId: number, courseId: number, values: O
 }
 
 // Deletes a course along with its dates, materials, review fields, office hours and files, and the
-// professor if no other course uses them. The retained PDF is removed last: if that fails, the database
+// professor if no other course uses them. When it was the last course in its semester, the semester is deleted
+// too, since an empty one has nothing left to show. The retained PDF is removed last: if that fails, the database
 // changes roll back so the delete can be retried.
 export function deleteCourse(id: number) {
 	// Its items go with it, so reminders that went off for them are recorded first.
@@ -131,6 +140,13 @@ export function deleteCourse(id: number) {
 				.get();
 			if (!shared) tx.delete(professors).where(eq(professors.id, course.professorId)).run();
 		}
+		const siblings = tx
+			.select({ id: courses.id })
+			.from(courses)
+			.where(eq(courses.semesterId, course.semesterId))
+			.limit(1)
+			.get();
+		if (!siblings) tx.delete(semesters).where(eq(semesters.id, course.semesterId)).run();
 		for (const { path } of copies) {
 			if (!path) continue;
 			const shared = tx
@@ -145,5 +161,5 @@ export function deleteCourse(id: number) {
 	});
 	// The cascades above delete rows in other tables. They are marked as changed by hand, so screens showing
 	// them refresh without relying on the database to report every cascaded row.
-	invalidateTables(events, files, courseMaterials, officeHours, professors);
+	invalidateTables(events, files, courseMaterials, officeHours, professors, semesters);
 }
