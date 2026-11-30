@@ -23,7 +23,7 @@ import { plural } from '@/lib/plural';
 import { SettingRow, SettingsGroup } from './setting-row';
 
 // A placeholder until calendar sync exists.
-const calendarSync = { account: 'No account linked', status: 'Off' };
+const calendarSync = { account: 'No account linked', status: 'Coming Soon' };
 
 function initials(name: string) {
 	return name
@@ -44,7 +44,6 @@ function semesterSummary(semester: Semester, courses: CourseCredits[]) {
 	);
 }
 
-// Help, Sign out and the Calendar sync row have no handler yet; each gets one when its feature lands.
 export function SettingsScreen() {
 	const settings = useSettings();
 	const { data: semesters } = useQuery(semestersQuery());
@@ -53,10 +52,7 @@ export function SettingsScreen() {
 
 	return (
 		<Screen>
-			<TabHeader
-				eyebrow="SYLLABYTE / SETTINGS"
-				action={{ icon: 'circleHelp', label: 'Help' }}
-			/>
+			<TabHeader eyebrow="SYLLABYTE / SETTINGS" />
 
 			<View className="flex-row items-center gap-3">
 				<View className="h-14 w-14 items-center justify-center rounded-full bg-sylla-paleBlue">
@@ -160,11 +156,6 @@ export function SettingsScreen() {
 				<AppText variant="micro" className="min-w-0 flex-1 text-sylla-muted">
 					SyllaByte {Constants.expoConfig?.version} · A little less to carry.
 				</AppText>
-				<Pressable accessibilityRole="button" hitSlop={12} className="active:opacity-70">
-					<AppText variant="caption" className="font-inter-medium text-sylla-blue">
-						Sign out
-					</AppText>
-				</Pressable>
 			</View>
 		</Screen>
 	);
