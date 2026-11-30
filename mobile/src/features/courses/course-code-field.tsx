@@ -25,14 +25,16 @@ export function CourseCodeField({ courseId, code }: { courseId: number; code: st
 	});
 	return (
 		<View className="gap-1.5">
-			<TextField
-				label="Course code"
-				value={value}
-				onChangeText={setValue}
-				maxLength={COURSE_CODE_MAX_LENGTH}
-				autoCapitalize="characters"
-				returnKeyType="done"
-			/>
+			<View className="flex-row">
+				<TextField
+					label="Course code"
+					value={value}
+					onChangeText={setValue}
+					maxLength={COURSE_CODE_MAX_LENGTH}
+					autoCapitalize="characters"
+					returnKeyType="done"
+				/>
+			</View>
 			{error && (
 				<AppText variant="caption" accessibilityRole="alert" className="text-sylla-danger">
 					{error}

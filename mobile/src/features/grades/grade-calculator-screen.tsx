@@ -21,12 +21,16 @@ import { parseGrading } from '@/domain/extraction/grading';
 import { canPlanLastCategory, type GradingDraft, gradingProblem } from '@/domain/grades/grade-math';
 import { gradingDraft } from '@/domain/grades/grading-draft';
 import { readPdf } from '@/features/pdf-reader';
+import { useStoredState } from '@/hooks/use-stored-state';
 import { resolveSyllabus } from '@/lib/syllabus-storage';
 
 import { GradeSummary } from './grade-summary';
 import { GradingEditor } from './grading-editor';
 import { ScoreRow } from './score-row';
 import { TargetGradePlanner } from './target-grade-planner';
+
+// Where the device remembers that the calculator's help has been shown.
+const HELP_SEEN_KEY = 'gradeCalculatorHelpSeen';
 
 export function GradeCalculatorScreen() {
 	const { id: routeId } = useLocalSearchParams<{ id: string }>();
@@ -44,7 +48,16 @@ function Calculator({ id }: { id: number }) {
 	const [draft, setDraft] = useState<GradingDraft | null>(null);
 	const [invalid, setInvalid] = useState<Record<number, boolean>>({});
 	const [dirty, setDirty] = useState<Record<number, boolean>>({});
-	const [help, setHelp] = useState(false);
+	// The help opens by itself only on the first time anyone opens a calculator.
+	const [helpSeen, setHelpSeen] = useStoredState(
+		HELP_SEEN_KEY,
+		false,
+		(stored) => stored === true,
+	);
+	const [help, setHelp] = useState(!helpSeen);
+	useEffect(() => {
+		if (!helpSeen) setHelpSeen(true);
+	}, [helpSeen, setHelpSeen]);
 	const [reading, setReading] = useState(false);
 	const [error, setError] = useState<string>();
 	const [target, setTarget] = useState<number | null>(null);
@@ -124,7 +137,9 @@ function Calculator({ id }: { id: number }) {
 					Add quizzes, assignments, and other entries under each category. We total their
 					earned and possible points, then multiply each category percentage by its
 					syllabus weight, then divide by the total weight of categories with scores.
-					Blank categories are excluded; zero earned points counts.
+					Blank categories are excluded; zero earned points counts. If just one category
+					has no scores yet, we'll also show what you need to earn in it to reach your
+					target grade for the course.
 				</AppText>
 				<AppText variant="caption">
 					This is a running estimate. Category averages can change as more work is graded.

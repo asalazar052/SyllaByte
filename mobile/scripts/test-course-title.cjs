@@ -204,6 +204,12 @@ const typeCode = (value) => {
 	return renderCode();
 };
 tree = renderCode();
+// A TextField is flex-1, which collapses its height down a column and made it draw over the icon picker under
+// it, so it has to sit in a row.
+const holder = find(tree, (n) =>
+	[n.props?.children].flat().some((child) => child?.type === 'TextField'),
+);
+assert.match(holder.props.className, /flex-row/, 'The code box sits in a row');
 assert.equal(codeBox(tree).props.value, 'CS 101');
 assert.equal(codeBox(tree).props.label, 'Course code');
 assert.equal(codeBox(tree).props.maxLength, 40);

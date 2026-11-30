@@ -48,6 +48,15 @@ mod.require = (specifier) => {
 			},
 		};
 	if (specifier === 'react-native') return { View: 'View', Pressable: 'Pressable' };
+	// The table's pieces stay as named nodes, so the test can find the cells and the minus buttons.
+	if (specifier === '@/components/ui/data-table')
+		return {
+			DataTable: 'DataTable',
+			TableRow: 'TableRow',
+			TableInput: 'TableInput',
+			RemoveButton: 'RemoveButton',
+			TableAddRow: 'TableAddRow',
+		};
 	if (specifier.startsWith('@/components/ui/')) {
 		const name = specifier
 			.split('/')
@@ -106,15 +115,50 @@ function render() {
 	return tree;
 }
 const fields = (label) =>
-	nodes(render(), (n) => n.type === 'TextField' && n.props.label === label).map((n) => n.props);
-function add() {
 	nodes(
 		render(),
-		(n) => n.type === 'AppButton' && n.props.label === 'Add entry',
-	)[0].props.onPress();
+		(n) => n.type === 'TableInput' && String(n.props.label).startsWith(`${label} ·`),
+	).map((n) => n.props);
+// The first entry is added with a button; once there is a table, with the plus under its last row.
+const addButtons = (tree) =>
+	nodes(tree, (n) => n.type === 'AppButton' && n.props.label === 'Add entry');
+const addCells = (tree) => nodes(tree, (n) => n.type === 'TableAddRow');
+function add() {
+	const tree = render();
+	(addButtons(tree)[0] ?? addCells(tree)[0]).props.onPress();
+}
+const notes = (tree) =>
+	nodes(tree, (n) => n.type === 'AppText')
+		.map((n) => String(n.props.children))
+		.filter((text) => /Add an entry with earned/.test(text));
+{
+	const empty = render();
+	assert.equal(addButtons(empty).length, 1, 'With no entries there is an Add entry button');
+	assert.equal(addCells(empty).length, 0);
+	assert.equal(notes(empty).length, 1, 'and a note about what an entry needs');
+	assert.equal(nodes(empty, (n) => n.type === 'DataTable').length, 0, 'but no table');
 }
 assert.equal(fields('Earned points').length, 0);
 add();
+{
+	const withEntry = render();
+	assert.equal(nodes(withEntry, (n) => n.type === 'DataTable').length, 1);
+	assert.equal(addButtons(withEntry).length, 0, 'Once there is a table the button is gone');
+	assert.equal(notes(withEntry).length, 0, 'and so is the note');
+	assert.equal(addCells(withEntry).length, 1, 'a plus under the last row adds the next entry');
+	const rows = nodes(withEntry, (n) => n.type === 'DataTable')[0].props.children.flat();
+	assert.equal(rows.at(-1).type, 'TableAddRow', 'The plus is the last thing in the table');
+}
+{
+	// The number columns have a fixed width wide enough for their headings (about 7 points a letter, plus the
+	// cell's padding and line), so a heading like "Possible" never wraps onto a second line.
+	const columns = nodes(render(), (n) => n.type === 'DataTable')[0].props.columns;
+	for (const column of columns.filter((c) => c.label !== 'Entry'))
+		assert.ok(
+			column.width >= column.label.length * 7 + 25,
+			`${column.label} is wide enough for its heading`,
+		);
+}
 fields('Entry name')[0].onChangeText('Quiz 1');
 fields('Earned points')[0].onChangeText('14');
 fields('Earned points')[0].onEndEditing();
@@ -149,12 +193,12 @@ failSave = false;
 assert.equal(pendingCommit(), true);
 const remove = nodes(
 	render(),
-	(n) => n.type === 'Pressable' && n.props.accessibilityLabel === 'Remove Quiz 2 from Quizzes',
+	(n) => n.type === 'RemoveButton' && n.props.label === 'Remove Quiz 2 from Quizzes',
 )[0];
 remove.props.onPress();
 assert.equal(fields('Entry name').length, 1);
 assert.deepEqual([category.earned, category.possible], [14, 20]);
-nodes(render(), (n) => n.type === 'Pressable')[0].props.onPress();
+nodes(render(), (n) => n.type === 'RemoveButton')[0].props.onPress();
 assert.deepEqual([category.earned, category.possible], [null, null]);
 console.log(
 	'PASS: add/edit/remove entries, weighted point totals, zero scores, multi-digit buffering, navigation flush and save-failure protection.',

@@ -145,7 +145,7 @@ console.log(
 	'PASS: subject suggestions, themed choices, preview, manual overrides, reset, disabled state and old-draft compatibility.',
 );
 
-// The course page's header: a menu at the top right holds Edit Appearance and the red Delete Course, which
+// The course page's header: a menu at the top right holds Edit Course and the red Delete Course, which
 // opens the confirmation. The title and icon are plain, with no pencil to press.
 const pushes = [];
 const replaces = [];
@@ -223,7 +223,7 @@ const items = pageHeader.props.menu.props.items;
 assert.deepEqual(
 	items.map((item) => [item.label, Boolean(item.destructive)]),
 	[
-		['Edit Appearance', false],
+		['Edit Course', false],
 		['Delete Course', true],
 	],
 );
@@ -248,5 +248,5 @@ assert.equal(
 	undefined,
 );
 console.log(
-	'PASS: the course page has an options menu with Edit Appearance and a red Delete Course, and plain title and icon.',
+	'PASS: the course page has an options menu with Edit Course and a red Delete Course, and plain title and icon.',
 );

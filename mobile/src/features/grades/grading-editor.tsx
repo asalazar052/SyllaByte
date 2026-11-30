@@ -1,9 +1,16 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppButton } from '@/components/ui/app-button';
 import { AppText } from '@/components/ui/app-text';
+import {
+	DataTable,
+	RemoveButton,
+	TableAddRow,
+	type TableColumn,
+	TableInput,
+	TableRow,
+} from '@/components/ui/data-table';
 import { SourceNote } from '@/components/ui/source-note';
-import { TextField } from '@/components/ui/text-field';
 import {
 	formatWeight,
 	type GradingDraft,
@@ -11,6 +18,19 @@ import {
 	parseWeight,
 } from '@/domain/grades/grade-math';
 
+const GRADING_COLUMNS: TableColumn[] = [
+	{ label: 'Category', flex: 1 },
+	{ label: 'Weight (%)', width: 104 },
+];
+
+// A new category's id, which only has to differ from the others in the table.
+function newCategoryId(count: number) {
+	return `new-${Date.now()}-${count}`;
+}
+
+const MAX_CATEGORIES = 50;
+
+// The grading categories and their weights, as a table to type into. Each row ends in a minus that removes it.
 export function GradingEditor({
 	value,
 	onChange,
@@ -21,6 +41,15 @@ export function GradingEditor({
 	disabled?: boolean;
 }) {
 	const problem = gradingProblem(value);
+	function addCategory() {
+		onChange({
+			...value,
+			categories: [
+				...value.categories,
+				{ id: newCategoryId(value.categories.length), name: '', weight: '', edited: true },
+			],
+		});
+	}
 	const total = value.categories.reduce((sum, c) => sum + (parseWeight(c.weight) ?? 0), 0);
 	return (
 		<View className="gap-4">
@@ -32,12 +61,18 @@ export function GradingEditor({
 					? `Total weight: ${formatWeight(total)}${problem ? ' · Setup needs review' : ''}`
 					: 'No grading weights identified. You can add categories now or set up the calculator later.'}
 			</AppText>
-			{value.categories.map((category, index) => (
-				<View key={category.id} className="gap-2 border-t border-sylla-border pt-3">
-					<View className="flex-row items-start gap-3">
-						<View className="flex-1">
-							<TextField
-								label="Category"
+			{value.categories.length > 0 && (
+				<DataTable columns={GRADING_COLUMNS}>
+					{value.categories.map((category, index) => (
+						<TableRow key={category.id}>
+							<TableInput
+								column={GRADING_COLUMNS[0]}
+								note={
+									category.source ? (
+										<SourceNote source={category.source} />
+									) : undefined
+								}
+								label={`Category name · ${category.name || index + 1}`}
 								value={category.name}
 								maxLength={120}
 								editable={!disabled}
@@ -50,10 +85,9 @@ export function GradingEditor({
 									})
 								}
 							/>
-						</View>
-						<View className="w-24">
-							<TextField
-								label="Weight (%)"
+							<TableInput
+								column={GRADING_COLUMNS[1]}
+								label={`Weight (%) · ${category.name || index + 1}`}
 								keyboardType="decimal-pad"
 								maxLength={7}
 								value={category.weight}
@@ -67,27 +101,25 @@ export function GradingEditor({
 									})
 								}
 							/>
-						</View>
-					</View>
-					<SourceNote source={category.source} />
-					<Pressable
-						accessibilityRole="button"
-						accessibilityLabel={`Remove ${category.name || 'category'}`}
-						disabled={disabled}
-						onPress={() =>
-							onChange({
-								...value,
-								categories: value.categories.filter((_, i) => i !== index),
-							})
-						}
-						className="min-h-11 justify-center self-end px-2"
-					>
-						<AppText variant="caption" className="text-sylla-danger">
-							Remove category
-						</AppText>
-					</Pressable>
-				</View>
-			))}
+							<RemoveButton
+								label={`Remove ${category.name || 'category'}`}
+								disabled={disabled}
+								onPress={() =>
+									onChange({
+										...value,
+										categories: value.categories.filter((_, i) => i !== index),
+									})
+								}
+							/>
+						</TableRow>
+					))}
+					<TableAddRow
+						label="Add category"
+						disabled={disabled || value.categories.length >= MAX_CATEGORIES}
+						onPress={addCategory}
+					/>
+				</DataTable>
+			)}
 			{value.categories.length > 0 && problem && (
 				<AppText variant="caption" className="text-sylla-brown">
 					{problem} You can save this setup and finish it later; a grade will appear when
@@ -99,25 +131,14 @@ export function GradingEditor({
 					{note}
 				</AppText>
 			))}
-			<AppButton
-				label="Add category"
-				variant="secondary"
-				disabled={disabled || value.categories.length >= 50}
-				onPress={() =>
-					onChange({
-						...value,
-						categories: [
-							...value.categories,
-							{
-								id: `new-${Date.now()}-${value.categories.length}`,
-								name: '',
-								weight: '',
-								edited: true,
-							},
-						],
-					})
-				}
-			/>
+			{value.categories.length === 0 && (
+				<AppButton
+					label="Add category"
+					variant="secondary"
+					disabled={disabled}
+					onPress={addCategory}
+				/>
+			)}
 		</View>
 	);
 }

@@ -150,10 +150,6 @@ export function TargetGradePlanner({
 					{error}
 				</AppText>
 			)}
-			<AppText variant="caption" className="leading-[17px] text-sylla-forest">
-				Scenario estimate: your other category averages stay fixed. This is the percentage
-				needed in the remaining category, not a prediction of future grades.
-			</AppText>
 		</AppCard>
 	);
 }

@@ -117,7 +117,7 @@ During upload review, **Symbol and color** offers eighteen symbols and eight
 colors with a live preview. Suggestions use the course subject and the semester's
 existing colors; explicit choices are preserved when course details change.
 **Use suggested look** restores the automatic choices. After saving, open the course
-and choose **Edit Appearance** from the ⋯ menu at the top right (the same menu has a
+and choose **Edit Course** from the ⋯ menu at the top right (the same menu has a
 red **Delete Course**). That screen shows the title and symbol laid out as on the
 course page, with the title editable in place, and has a Course code box (a code
 can't match another course's in the same semester). It saves each change as it is made. Icons, materials and calendar markers use that

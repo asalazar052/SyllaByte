@@ -56,7 +56,7 @@ export function CourseAppearanceScreen() {
 						/>
 					)
 				}
-				description="Tap the title to rename the course. Changes are saved as you make them."
+				description="Changes are saved as you make them."
 			/>
 			{updatedAt === undefined ? null : !course ? (
 				<AppCard>
