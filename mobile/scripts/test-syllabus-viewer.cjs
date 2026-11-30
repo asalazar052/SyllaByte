@@ -223,9 +223,9 @@ async function main() {
 	await assert.rejects(storage.resolveSyllabus('empty.pdf'), /empty/);
 
 	const { validateDraft } = load('src/domain/course-draft.ts');
-	const { createSampleDraft } = load('src/features/upload/sample-draft.ts');
-	const draft = createSampleDraft();
-	assert.equal(validateDraft(draft), null, 'sample items no longer require review confirmation');
+	const { createCourseDraft } = require('./fixtures/course-draft.cjs');
+	const draft = createCourseDraft();
+	assert.equal(validateDraft(draft), null, 'items no longer require review confirmation');
 	const requiredOnly = {
 		...draft,
 		credits: '',
@@ -315,7 +315,9 @@ async function main() {
 	);
 	assert.equal(materialCourse.icon, 'feather');
 	const otherIcon = sqlite.prepare('SELECT icon FROM courses WHERE id=?').get(savedId).icon;
-	const { updateCourseAppearance, updateCourseTitle } = load('src/domain/commands/courses.ts');
+	const { updateCourseAppearance, updateCourseCode, updateCourseTitle } = load(
+		'src/domain/commands/courses.ts',
+	);
 	updateCourseTitle(styledId, '  Renamed course  ');
 	assert.equal(
 		sqlite.prepare('SELECT title FROM courses WHERE id=?').get(styledId).title,
@@ -324,6 +326,32 @@ async function main() {
 	assert.throws(() => updateCourseTitle(styledId, '   '));
 	assert.throws(() => updateCourseTitle(styledId, 'x'.repeat(201)));
 	assert.throws(() => updateCourseTitle(-999, 'Missing course'));
+
+	// Course codes: trimmed, never blank or over 40 characters, and unique within a semester ignoring capitals.
+	const codeOf = (id) => sqlite.prepare('SELECT code FROM courses WHERE id=?').get(id).code;
+	updateCourseCode(styledId, '  style 102 ');
+	assert.equal(codeOf(styledId), 'style 102');
+	assert.throws(() => updateCourseCode(styledId, 'cs 240'), /already uses that code/);
+	assert.equal(codeOf(styledId), 'style 102', 'A refused code leaves the old one');
+	updateCourseCode(styledId, 'STYLE 102');
+	assert.equal(codeOf(styledId), 'STYLE 102', 'A course can change the capitals of its own code');
+	assert.throws(() => updateCourseCode(styledId, '   '));
+	assert.throws(() => updateCourseCode(styledId, 'x'.repeat(41)));
+	assert.throws(() => updateCourseCode(-999, 'MISSING 1'), /no longer available/);
+	const otherSemester = sqlite
+		.prepare("INSERT INTO semesters(name) VALUES ('Spring 2027') RETURNING id")
+		.get().id;
+	const otherCourse = sqlite
+		.prepare(
+			"INSERT INTO courses(semester_id,code,title,icon,icon_background) VALUES (?,'OTHER 1','Other term','courses','#fff') RETURNING id",
+		)
+		.get(otherSemester).id;
+	updateCourseCode(styledId, 'other 1');
+	assert.equal(codeOf(styledId), 'other 1', 'Another semester may reuse a code');
+	assert.equal(codeOf(otherCourse), 'OTHER 1', 'The other course is untouched');
+	sqlite.prepare('DELETE FROM courses WHERE id=?').run(otherCourse);
+	sqlite.prepare('DELETE FROM semesters WHERE id=?').run(otherSemester);
+	updateCourseCode(styledId, 'STYLE 101');
 
 	updateCourseAppearance(styledId, { icon: 'brain', color: null });
 	let changedStyle = sqlite
@@ -541,11 +569,9 @@ async function main() {
 	});
 	assert.deepEqual(
 		{
-			...sqlite
-				.prepare('SELECT code, title, is_sample FROM courses WHERE id=?')
-				.get(parsedId),
+			...sqlite.prepare('SELECT code, title FROM courses WHERE id=?').get(parsedId),
 		},
-		{ code: 'BIO 111', title: 'Cell Biology', is_sample: 0 },
+		{ code: 'BIO 111', title: 'Cell Biology' },
 	);
 	assert.deepEqual(
 		sqlite

@@ -1,27 +1,32 @@
 import { useLocalSearchParams } from 'expo-router';
-import { type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 
 import { AppCard } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
+import { ChoiceGrid, ChoiceTile } from '@/components/ui/choice-grid';
 import { goBackOr, PageHeader } from '@/components/ui/page-header';
 import { Screen } from '@/components/ui/screen';
-import { SyllaColors } from '@/constants/theme';
 import { type CourseDetail, courseQuery } from '@/db/queries';
 import { useQuery } from '@/db/use-query';
 import { updateCourseAppearance } from '@/domain/commands';
 import { COURSE_COLOR_OPTIONS, COURSE_ICON_OPTIONS } from '@/domain/course-appearance';
 
+import { CourseCodeField } from './course-code-field';
 import { CourseIcon } from './course-icon';
+import { EditableCourseTitle } from './editable-course-title';
 
 const ICON_COLUMNS = 6;
 const COLOR_COLUMNS = 4;
 
+// Where a course's title, code, icon and color are changed. The top is laid out as it is on the course page, and every
+// change is saved straight away: a tap on an icon or color, and the title as it is typed.
 export function CourseAppearanceScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const courseId = Number.isInteger(Number(id)) ? Number(id) : 0;
 	const { data: course, updatedAt } = useQuery(courseQuery(courseId), [courseId]);
+	const [editingTitle, setEditingTitle] = useState(false);
 	const back = () => goBackOr(`/courses/${courseId}`);
 	return (
 		<Screen>
@@ -29,13 +34,34 @@ export function CourseAppearanceScreen() {
 				parent={course ? `COURSES / ${course.code}` : 'COURSES'}
 				backLabel="Back to course"
 				onBack={back}
-				title="Icon and color."
-				description="Choose how this course looks across the app."
+				title={course?.title}
+				onTitlePress={course ? () => setEditingTitle(true) : undefined}
+				titleSlot={
+					course && editingTitle ? (
+						<EditableCourseTitle
+							courseId={course.id}
+							title={course.title}
+							onDone={() => setEditingTitle(false)}
+						/>
+					) : undefined
+				}
+				accessory={
+					course && (
+						<CourseIcon
+							icon={course.icon}
+							background={course.iconBackground}
+							color={course.accentColor}
+							width={80}
+							height={80}
+						/>
+					)
+				}
+				description="Tap the title to rename the course. Changes are saved as you make them."
 			/>
 			{updatedAt === undefined ? null : !course ? (
 				<AppCard>
 					<AppText variant="heading">Course not found</AppText>
-					<AppText>This course is not part of your mock semester.</AppText>
+					<AppText>This course could not be found. It may have been deleted.</AppText>
 				</AppCard>
 			) : (
 				<AppearanceForm course={course} />
@@ -44,109 +70,63 @@ export function CourseAppearanceScreen() {
 	);
 }
 
-// Each tap is saved straight away, and the course it reads back from drives the preview and the selection.
+// Each tap is saved straight away, and the course it reads back from drives the selection.
 function AppearanceForm({ course }: { course: CourseDetail }) {
 	const icon = course.icon;
 	const background = course.iconBackground;
+	const accent = course.accentColor;
 
 	return (
 		<>
-			<View className="items-center py-2">
-				<CourseIcon icon={icon} background={background} width={96} height={96} />
-			</View>
+			<CourseCodeField courseId={course.id} code={course.code} />
 			<View className="gap-3">
 				<AppText variant="eyebrow" className="text-sylla-blue">
 					ICON
 				</AppText>
-				<Grid columns={ICON_COLUMNS} items={COURSE_ICON_OPTIONS}>
+				<ChoiceGrid
+					columns={ICON_COLUMNS}
+					items={COURSE_ICON_OPTIONS}
+					label="Course symbol"
+				>
 					{(option) => (
-						<Choice
-							label={option.label}
+						<ChoiceTile
+							label={`${option.label} symbol`}
 							selected={option.name === icon}
 							onPress={() => updateCourseAppearance(course.id, { icon: option.name })}
 							fill={background}
 						>
-							<AppIcon name={option.name} size={24} tintColor={SyllaColors.navy} />
-						</Choice>
+							<AppIcon name={option.name} size={24} tintColor={accent} />
+						</ChoiceTile>
 					)}
-				</Grid>
+				</ChoiceGrid>
 			</View>
 			<View className="gap-3">
 				<AppText variant="eyebrow" className="text-sylla-blue">
 					COLOR
 				</AppText>
-				<Grid columns={COLOR_COLUMNS} items={COURSE_COLOR_OPTIONS}>
+				<ChoiceGrid
+					columns={COLOR_COLUMNS}
+					items={COURSE_COLOR_OPTIONS}
+					label="Course color"
+				>
 					{(option) => (
-						<Choice
-							label={option.label}
+						<ChoiceTile
+							label={`${option.label} color`}
 							selected={option.background === background}
 							// The color's darker partner becomes the course's color on the calendar.
 							onPress={() =>
 								updateCourseAppearance(course.id, { color: option.name })
 							}
 							fill={option.background}
-						/>
+						>
+							<View
+								className="size-7 rounded-full"
+								style={{ backgroundColor: option.accent }}
+							/>
+						</ChoiceTile>
 					)}
-				</Grid>
+				</ChoiceGrid>
 			</View>
 		</>
-	);
-}
-
-// Lays items out in rows of `columns`, with empty cells filling the last row so every tile is the same size.
-function Grid<T>({
-	columns,
-	items,
-	children,
-}: {
-	columns: number;
-	items: readonly T[];
-	children: (item: T) => ReactNode;
-}) {
-	const rows: T[][] = [];
-	for (let i = 0; i < items.length; i += columns) rows.push(items.slice(i, i + columns));
-	return (
-		<View accessibilityRole="radiogroup" className="gap-2.5">
-			{rows.map((row, index) => (
-				<View key={index} className="flex-row gap-2.5">
-					{Array.from({ length: columns }, (_, cell) => {
-						const item = row[cell];
-						return (
-							<View key={cell} className="flex-1">
-								{item === undefined ? null : children(item)}
-							</View>
-						);
-					})}
-				</View>
-			))}
-		</View>
-	);
-}
-
-// One square tile in a grid. The chosen one gets a navy ring.
-function Choice({
-	label,
-	selected,
-	onPress,
-	fill,
-	children,
-}: {
-	label: string;
-	selected: boolean;
-	onPress: () => void;
-	fill: string;
-	children?: ReactNode;
-}) {
-	return (
-		<Pressable
-			accessibilityRole="radio"
-			accessibilityLabel={label}
-			accessibilityState={{ selected }}
-			onPress={onPress}
-			className={`aspect-square items-center justify-center rounded-small border-2 active:opacity-75 ${selected ? 'border-sylla-navy' : 'border-sylla-border'}`}
-			style={{ backgroundColor: fill }}
-		>
-			{children}
-		</Pressable>
 	);
 }

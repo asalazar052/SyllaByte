@@ -1,16 +1,8 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 
 import { invalidateTables } from '@/db/change-bus';
 import { db } from '@/db/client';
-import {
-	courseMaterials,
-	courseReviewFields,
-	courses,
-	events,
-	files,
-	officeHours,
-	professors,
-} from '@/db/schema';
+import { courseMaterials, courses, events, files, officeHours, professors } from '@/db/schema';
 import { removeSyllabus } from '@/lib/syllabus-storage';
 
 import {
@@ -46,6 +38,39 @@ export function updateCourseAppearance(id: number, choice: Partial<CourseAppeara
 	if (Object.keys(changes).length === 0) return;
 	const result = db.update(courses).set(changes).where(eq(courses.id, id)).run();
 	if (result.changes !== 1) throw new Error('This course is no longer available.');
+}
+
+export const COURSE_CODE_MAX_LENGTH = 40;
+
+// Changes a course's code. Two courses in the same semester can't share one (the same rule saving a syllabus
+// applies, ignoring capitals), so a code that another course there already has is refused. Everything that shows
+// the code reads it from the course, so it changes everywhere at once. Notifications already in the list keep the
+// code they were written with, as a record of what they said then.
+export function updateCourseCode(id: number, code: string) {
+	const trimmed = code.trim();
+	if (!trimmed || trimmed.length > COURSE_CODE_MAX_LENGTH)
+		throw new Error(`Enter a course code of up to ${COURSE_CODE_MAX_LENGTH} characters.`);
+	db.transaction((tx) => {
+		const course = tx
+			.select({ semesterId: courses.semesterId })
+			.from(courses)
+			.where(eq(courses.id, id))
+			.get();
+		if (!course) throw new Error('This course is no longer available.');
+		const taken = tx
+			.select({ id: courses.id })
+			.from(courses)
+			.where(
+				and(
+					eq(courses.semesterId, course.semesterId),
+					ne(courses.id, id),
+					sql`lower(${courses.code}) = lower(${trimmed})`,
+				),
+			)
+			.get();
+		if (taken) throw new Error('Another course in this semester already uses that code.');
+		tx.update(courses).set({ code: trimmed }).where(eq(courses.id, id)).run();
+	});
 }
 
 export function updateCourseTitle(id: number, title: string) {
@@ -117,9 +142,8 @@ export function deleteCourse(id: number) {
 			// Run cleanup last. If it fails, roll back the database changes for retry.
 			if (!shared) removeSyllabus(path);
 		}
-		// Keep the semester so deleting its last course does not trigger sample seeding.
 	});
 	// The cascades above delete rows in other tables. They are marked as changed by hand, so screens showing
 	// them refresh without relying on the database to report every cascaded row.
-	invalidateTables(events, files, courseMaterials, courseReviewFields, officeHours, professors);
+	invalidateTables(events, files, courseMaterials, officeHours, professors);
 }

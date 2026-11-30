@@ -44,8 +44,8 @@ type SyllabusUpload = {
 	uploadedAt: number;
 };
 
-// Saves a reviewed course and the PDF it came from. It doesn't matter where the draft came from (the demo,
-// the phone's own AI model or a server): this takes a draft the user has reviewed and keeps it. The PDF is
+// Saves a reviewed course and the PDF it came from. It doesn't matter where the draft came from (the phone's
+// own reader, a model on the phone or a server): this takes a draft the user has reviewed and keeps it. The PDF is
 // copied into the app first and the copy is removed again if the course can't be saved.
 export async function saveSyllabusCourse(draft: CourseDraft, file: PickedSyllabus) {
 	const error = validateDraft(draft);
@@ -136,7 +136,6 @@ function insertCourse(draft: CourseDraft, syllabus: SyllabusUpload) {
 				endTime: draft.endTime,
 				location: orNull(draft.location),
 				...appearance,
-				isSample: false,
 			})
 			.returning({ id: courses.id })
 			.get();

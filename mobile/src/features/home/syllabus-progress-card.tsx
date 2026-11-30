@@ -4,7 +4,12 @@ import { Pressable, View } from 'react-native';
 import { cardClassName } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
+import { ProgressBar } from '@/components/ui/progress-bar';
 import { processingStages, useSyllabusPicker } from '@/features/upload';
+
+// The reader reports which stage it is in, not how far through it is, so the bar can only move in steps that
+// don't match the time they take. It stays off until the reader reports real progress.
+const SHOW_PROGRESS_BAR = false;
 
 // Where a syllabus that is being read, or is waiting for review, stands. It shows nothing when there is no
 // upload under way, and goes once the course has been saved.
@@ -14,7 +19,6 @@ export function SyllabusProgressCard() {
 	const ready = extraction.phase === 'ready';
 	const step = processingStages.findIndex((stage) => stage.phase === extraction.phase);
 	const stage = processingStages[step];
-	// The extraction reports which stage it is in, not how far through it is, so the bar moves in stages.
 	const progress = ready ? 1 : (step + 1) / (processingStages.length + 1);
 	const title = ready ? 'Your syllabus is ready to review' : stage.label;
 	const detail = ready
@@ -43,16 +47,7 @@ export function SyllabusProgressCard() {
 					</AppText>
 				</View>
 			</View>
-			<View
-				accessibilityElementsHidden
-				importantForAccessibility="no-hide-descendants"
-				className="h-[5px] overflow-hidden rounded-full bg-sylla-paleBlue/60"
-			>
-				<View
-					className="h-[5px] rounded-full bg-sylla-blue"
-					style={{ width: `${progress * 100}%` }}
-				/>
-			</View>
+			{SHOW_PROGRESS_BAR && <ProgressBar progress={progress} />}
 			<AppText variant="action" className="text-sylla-blue">
 				{ready ? 'Review details →' : 'View progress →'}
 			</AppText>

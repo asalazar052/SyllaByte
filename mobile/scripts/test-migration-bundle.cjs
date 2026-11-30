@@ -58,7 +58,8 @@ console.log(
 	);
 	const notifications = journal.entries.find((entry) => entry.tag.endsWith('_notifications'));
 	assert.ok(notifications, 'the notifications migration is in the journal');
-	assert.equal(notifications.idx, journal.entries.length - 1, 'it is the newest migration');
+	const grading = journal.entries.find((entry) => entry.tag === '0011_grade_entries');
+	assert.ok(notifications.idx > grading.idx, 'it comes after the grading migrations');
 	assert.doesNotThrow(() =>
 		database.exec(fs.readFileSync(path.join(root, `drizzle/${notifications.tag}.sql`), 'utf8')),
 	);

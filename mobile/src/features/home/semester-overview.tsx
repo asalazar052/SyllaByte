@@ -9,7 +9,7 @@ import Animated, {
 	withTiming,
 } from 'react-native-reanimated';
 
-import { AppIcon } from '@/components/ui/app-icon';
+import { AppIcon, type AppIconName } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { SyllaColors } from '@/constants/theme';
 import { ImpactFeedbackStyle, tapHaptic } from '@/lib/haptics';
@@ -19,18 +19,28 @@ import { semesterQuip } from './quips';
 import { SlotNumber } from './slot-number';
 import { useTypewriter } from './use-typewriter';
 
-// A small notebook page with a sprout on it, tilted a little.
-function Emblem() {
+// What the emblem looks like: an icon, the color behind it, and the darker color of the icon and the lines.
+export type EmblemLook = { icon: AppIconName; background: string; color: string };
+
+// A sprout on green, for a semester with no courses to borrow a look from.
+const DEFAULT_EMBLEM: EmblemLook = {
+	icon: 'sprout',
+	background: SyllaColors.green,
+	color: SyllaColors.forest,
+};
+
+// A small notebook page with an icon on it, tilted a little.
+function Emblem({ look }: { look: EmblemLook }) {
 	return (
 		<View
 			accessibilityElementsHidden
 			importantForAccessibility="no-hide-descendants"
-			className="h-[60px] w-12 gap-[7px] rounded-lg bg-sylla-green p-[9px]"
-			style={{ transform: [{ rotate: '7deg' }] }}
+			className="h-[60px] w-12 items-center justify-center gap-[7px] rounded-lg"
+			style={{ backgroundColor: look.background, transform: [{ rotate: '7deg' }] }}
 		>
-			<AppIcon name="sprout" size={26} tintColor={SyllaColors.forest} />
-			<View className="h-0.5 w-7 bg-sylla-forest" />
-			<View className="h-0.5 w-[19px] bg-sylla-forest" />
+			<AppIcon name={look.icon} size={26} tintColor={look.color} />
+			<View className="h-0.5 w-7" style={{ backgroundColor: look.color }} />
+			<View className="h-0.5 w-[19px]" style={{ backgroundColor: look.color }} />
 		</View>
 	);
 }
@@ -74,12 +84,15 @@ export function SemesterOverview({
 	summary,
 	courseCount,
 	dueThisWeek,
+	emblem = DEFAULT_EMBLEM,
 }: {
 	name: string;
 	// Where the semester stands, such as 'Week 4 of 16  ·  Sep 21–27'.
 	summary: string;
 	courseCount: number;
 	dueThisWeek: number;
+	// The look of the emblem beside the semester's name.
+	emblem?: EmblemLook;
 }) {
 	// How many times each part has been tapped.
 	const [lineTaps, setLineTaps] = useState(0);
@@ -175,7 +188,7 @@ export function SemesterOverview({
 							<AppText className="text-xs text-sylla-softBlue">{summary}</AppText>
 						)}
 					</View>
-					<Emblem />
+					<Emblem look={emblem} />
 				</Pressable>
 				<Pressable
 					accessibilityRole="button"

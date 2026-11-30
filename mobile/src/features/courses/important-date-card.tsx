@@ -72,9 +72,6 @@ export function ImportantDateCard({
 					{item.title}
 				</AppText>
 				<AppText className="text-[10px] text-sylla-muted">{when}</AppText>
-				{course?.isSample && (
-					<AppText className="text-[10px] text-sylla-brown">Sample data</AppText>
-				)}
 			</View>
 			{onPress && <AppIcon name="chevron" size={15} />}
 		</>

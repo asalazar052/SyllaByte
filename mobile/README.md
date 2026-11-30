@@ -109,16 +109,16 @@ assumed to stay fixed. The result updates after point edits are saved and handle
 already secured targets and results requiring more than 100%.
 
 Imported courses receive balanced, persistent colors within each semester.
-During upload review, **Symbol and color** offers eight themed symbols and four
+During upload review, **Symbol and color** offers eighteen symbols and eight
 colors with a live preview. Suggestions use the course subject and the semester's
 existing colors; explicit choices are preserved when course details change.
 **Use suggested look** restores the automatic choices. After saving, open the course
-and tap its symbol to change its appearance, or tap its title to rename it.
-Save applies the changes; Cancel discards them. Materials and calendar
-markers use that course's accent color. Existing imports
-with the original default-blue styling are assigned colors during migration;
-sample and custom styling is preserved. The review banner is hidden when there
-are no flagged details.
+and choose **Edit Appearance** from the ⋯ menu at the top right (the same menu has a
+red **Delete Course**). That screen shows the title and symbol laid out as on the
+course page, with the title editable in place, and has a Course code box (a code
+can't match another course's in the same semester). It saves each change as it is made. Icons, materials and calendar markers use that
+course's accent color. Existing imports with the original default-blue styling are
+assigned colors during migration; custom styling is preserved.
 
 Run `npm run test:grades` for parser and calculation checks. Storage, migration,
 and score-preservation checks run with `node scripts/test-syllabus-viewer.cjs`.

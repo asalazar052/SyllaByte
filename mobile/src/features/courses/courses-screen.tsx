@@ -4,7 +4,6 @@ import { Pressable, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/app-button';
 import { AppCard } from '@/components/ui/app-card';
-import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Screen } from '@/components/ui/screen';
 import { SearchBar } from '@/components/ui/search-bar';
@@ -34,15 +33,9 @@ export function CoursesScreen() {
 	const semester = semesters.find((item) => item.id === selectedSemesterId) ?? semesters[0];
 	const courses = useSemesterCourses(semester?.id);
 	const search = useSearch();
-	const [reviewOnly, setReviewOnly] = useState(false);
-	const reviewCourses = courses.filter((course) => course.reviewFields.length > 0);
-	const reviewCount = reviewCourses.reduce(
-		(count, course) => count + course.reviewFields.length,
-		0,
-	);
-	const visible = filterCourses(courses, search.query, reviewOnly && reviewCount > 0);
+	const visible = filterCourses(courses, search.query);
 	const credits = courses.reduce((total, course) => total + (course.credits ?? 0), 0);
-	const filtered = (reviewOnly && reviewCount > 0) || search.query.trim().length > 0;
+	const filtered = search.query.trim().length > 0;
 
 	return (
 		<Screen>
@@ -62,25 +55,6 @@ export function CoursesScreen() {
 				placeholder="Search by course or title"
 				label="Search by course code or title"
 			/>
-
-			{reviewCount > 0 && (
-				<Pressable
-					accessibilityRole="button"
-					accessibilityLabel={`Review ${reviewCount} details in ${reviewCourses.length} courses`}
-					aria-pressed={reviewOnly}
-					onPress={() => setReviewOnly((value) => !value)}
-					className="flex-row items-center gap-3 rounded-2xl bg-sylla-peach p-4 active:opacity-75"
-				>
-					<AppIcon name="scan" size={22} />
-					<View className="flex-1 gap-1.5">
-						<AppText variant="label">{reviewCount} details could use your eyes</AppText>
-						<AppText variant="caption" className="text-sylla-brown">
-							Check highlighted fields in {reviewCourses.length} courses.
-						</AppText>
-					</View>
-					<AppIcon name="arrow" size={18} />
-				</Pressable>
-			)}
 
 			<View className="gap-3">
 				{semesters.length > 1 && (
@@ -117,13 +91,11 @@ export function CoursesScreen() {
 							className="flex-1 text-sylla-brown"
 							accessibilityLiveRegion="polite"
 						>
-							{reviewOnly ? 'Needs review · ' : ''}
 							{plural(visible.length, 'course')} shown
 						</AppText>
 						<Pressable
 							accessibilityRole="button"
 							onPress={() => {
-								setReviewOnly(false);
 								search.setQuery('');
 							}}
 							className="min-h-11 justify-center px-2"
@@ -139,9 +111,13 @@ export function CoursesScreen() {
 				))}
 				{visible.length === 0 && (
 					<AppCard>
-						<AppText variant="heading">No courses found</AppText>
+						<AppText variant="heading">
+							{courses.length === 0 ? 'No courses yet' : 'No courses found'}
+						</AppText>
 						<AppText className="text-sylla-muted">
-							Try another course code or title, or clear your filters.
+							{courses.length === 0
+								? 'Upload a syllabus to add your first course.'
+								: 'Try another course code or title, or clear your search.'}
 						</AppText>
 					</AppCard>
 				)}

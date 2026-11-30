@@ -38,16 +38,12 @@ export function reminderText(
 }
 
 // 'Your MATH 201 syllabus is ready', with what was found under it.
-export function syllabusText(courseCode: string, dateCount: number, reviewCount = 0) {
+export function syllabusText(courseCode: string, dateCount: number) {
 	return {
 		title: `Your ${courseCode} syllabus is ready`,
-		body: [
+		body:
 			dateCount > 0
 				? `We found ${plural(dateCount, 'date')}.`
 				: 'Your course details are saved.',
-			reviewCount > 0 && `Review ${plural(reviewCount, 'detail')} before relying on them.`,
-		]
-			.filter(Boolean)
-			.join(' '),
 	};
 }

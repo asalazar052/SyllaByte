@@ -35,19 +35,16 @@ export const courseCreditsQuery = () =>
 	db.query.courses.findMany({ columns: { semesterId: true, credits: true } });
 
 export const semesterCoursesQuery = (semesterId: number) =>
-	db.query.courses.findMany({
-		where: eq(courses.semesterId, semesterId),
-		with: { reviewFields: true },
-	});
+	db.query.courses.findMany({ where: eq(courses.semesterId, semesterId) });
 
 export const courseQuery = (id: number) =>
 	db.query.courses.findFirst({
 		where: eq(courses.id, id),
-		with: { semester: true, reviewFields: true },
+		with: { semester: true },
 	});
 
-// The syllabus the user uploaded for a course (the newest, if there is more than one). Sample files that
-// ship with the app have no upload time, so they don't count.
+// The syllabus the user uploaded for a course (the newest, if there is more than one). A file with no upload
+// time, such as one carried over from the web build, doesn't count.
 export const courseSyllabusQuery = (courseId: number) =>
 	db.query.files.findFirst({
 		where: and(
@@ -117,12 +114,10 @@ export type Professor = Awaited<ReturnType<typeof professorQuery>>[number];
 export type OfficeHours = Awaited<ReturnType<typeof officeHoursQuery>>[number];
 export type OfficeHoursWithProfessor = Awaited<ReturnType<typeof allOfficeHoursQuery>>[number];
 
-export function filterCourses(courseList: Course[], query: string, reviewOnly: boolean) {
+export function filterCourses(courseList: Course[], query: string) {
 	const normalized = normalizeSearch(query);
-	return courseList.filter(
-		(course) =>
-			(!reviewOnly || course.reviewFields.length > 0) &&
-			`${course.code} ${course.title}`.toLowerCase().includes(normalized),
+	return courseList.filter((course) =>
+		`${course.code} ${course.title}`.toLowerCase().includes(normalized),
 	);
 }
 

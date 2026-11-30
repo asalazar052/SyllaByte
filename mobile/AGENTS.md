@@ -28,7 +28,7 @@ Run lint and typecheck before declaring any task done.
 Code sits in layers, lowest first. A layer imports only from the ones before it in this list, and ESLint enforces that (see `eslint.config.js`, which says what to do instead when a rule trips).
 
 1. `src/lib`: plain helpers (dates, formatting, input). Nothing app-specific.
-2. `src/db`: schema, queries, `useQuery` and `db/hooks`, the change bus, migrations, seed data.
+2. `src/db`: schema, queries, `useQuery` and `db/hooks`, the change bus, migrations.
 3. `src/domain`: the app's rules and the only way it changes data. No React, no screens, no device APIs.
 4. `src/components`, `src/hooks`: shared UI and hooks.
 5. `src/features/<name>`: one area of the app. Features use each other only through the other's `index.ts`.
@@ -46,7 +46,7 @@ How data moves:
 
 Course extraction is meant to be swappable. `CourseDraft` (`domain/course-draft.ts`) is the hand-off: whatever reads a syllabus (today `features/upload/extract-course.ts`, which reads the PDF through `features/pdf-reader` and hands its text to the rules in `domain/extraction`) produces one, and `saveSyllabusCourse` saves a reviewed one without caring where it came from.
 
-Database changes: edit `src/db/schema.ts`, then run `npx drizzle-kit generate --name <what-changed>`. If new data is needed for the app to be usable, add it to `src/db/seed.ts`.
+Database changes: edit `src/db/schema.ts`, then run `npx drizzle-kit generate --name <what-changed>`. If new data is needed for the app to be usable, insert it in the migration that adds the table, as the settings row is. The app starts with no courses.
 
 ## Navigation & Routing
 

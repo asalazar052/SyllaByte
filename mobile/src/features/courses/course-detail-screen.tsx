@@ -1,8 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 
 import { AppCard } from '@/components/ui/app-card';
-import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { Screen } from '@/components/ui/screen';
 import {
@@ -17,7 +15,6 @@ import { MaterialList } from '@/features/materials';
 
 import { CourseHeader } from './course-header';
 import { CourseInformation } from './course-information';
-import { DeleteCourseAction } from './delete-course-action';
 import { ImportantDatesList } from './important-dates-list';
 import { SyllabusAttachment } from './syllabus-attachment';
 
@@ -36,37 +33,12 @@ export function CourseDetailScreen() {
 			{updatedAt === undefined ? null : !course ? (
 				<AppCard>
 					<AppText variant="heading">Course not found</AppText>
-					<AppText>This course is not part of your mock semester.</AppText>
+					<AppText>This course could not be found. It may have been deleted.</AppText>
 				</AppCard>
 			) : (
 				<>
 					<CourseInformation course={course} />
 					<CourseGradeCard courseId={course.id} />
-					{course.reviewFields.length > 0 && (
-						<AppCard
-							className="border-sylla-peach bg-sylla-peach"
-							rightCornerIcon={<AppIcon name="scan" size={22} />}
-						>
-							<AppText variant="heading">
-								{course.reviewFields.length}{' '}
-								{course.reviewFields.length === 1 ? 'detail needs' : 'details need'}{' '}
-								a closer look
-							</AppText>
-							<AppText className="text-sylla-brown">
-								These mock fields are flagged for review. Compare them with your
-								syllabus before relying on them.
-							</AppText>
-							{course.reviewFields.map((field) => (
-								<View
-									key={field.label}
-									className="gap-1 rounded-small bg-sylla-surface p-3"
-								>
-									<AppText variant="label">{field.label}</AppText>
-									<AppText>{field.value}</AppText>
-								</View>
-							))}
-						</AppCard>
-					)}
 					{hasResources && (
 						<>
 							<AppText variant="section">Important dates</AppText>
@@ -82,11 +54,6 @@ export function CourseDetailScreen() {
 							uploadedAt={syllabus.uploadedAt}
 						/>
 					)}
-					<DeleteCourseAction
-						id={course.id}
-						code={course.code}
-						onDeleted={() => router.replace('/courses')}
-					/>
 				</>
 			)}
 		</Screen>

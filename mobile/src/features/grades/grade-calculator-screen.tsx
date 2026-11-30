@@ -6,6 +6,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppCard } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
+import { InfoDialog } from '@/components/ui/info-dialog';
 import { PageHeader } from '@/components/ui/page-header';
 import { Screen } from '@/components/ui/screen';
 import {
@@ -118,6 +119,18 @@ function Calculator({ id }: { id: number }) {
 	const problem = gradingProblem(saved);
 	return (
 		<Screen>
+			<InfoDialog visible={help} title="How it works" onClose={() => setHelp(false)}>
+				<AppText>
+					Add quizzes, assignments, and other entries under each category. We total their
+					earned and possible points, then multiply each category percentage by its
+					syllabus weight, then divide by the total weight of categories with scores.
+					Blank categories are excluded; zero earned points counts.
+				</AppText>
+				<AppText variant="caption">
+					This is a running estimate. Category averages can change as more work is graded.
+					Apply dropped scores, penalties, or replacement rules to the points you enter.
+				</AppText>
+			</InfoDialog>
 			<PageHeader
 				parent={`${course?.code ?? 'COURSE'} / GRADE CALCULATOR`}
 				backLabel="Back to course"
@@ -127,7 +140,7 @@ function Calculator({ id }: { id: number }) {
 					<Pressable
 						accessibilityRole="button"
 						accessibilityLabel="How the grade calculator works"
-						onPress={() => setHelp((v) => !v)}
+						onPress={() => setHelp(true)}
 						className="min-h-11 min-w-11 items-center justify-center"
 					>
 						<AppIcon name="circleHelp" size={21} />
@@ -145,23 +158,6 @@ function Calculator({ id }: { id: number }) {
 						entries={categories}
 						invalid={Object.values(invalid).some(Boolean)}
 					/>
-					{help && (
-						<AppCard>
-							<AppText variant="heading">How it works</AppText>
-							<AppText>
-								Add quizzes, assignments, and other entries under each category. We
-								total their earned and possible points, then multiply each category
-								percentage by its syllabus weight, then divide by the total weight
-								of categories with scores. Blank categories are excluded; zero
-								earned points counts.
-							</AppText>
-							<AppText variant="caption">
-								This is a running estimate. Category averages can change as more
-								work is graded. Apply dropped scores, penalties, or replacement
-								rules to the points you enter.
-							</AppText>
-						</AppCard>
-					)}
 					{draft ? (
 						<AppCard>
 							<AppText variant="heading">

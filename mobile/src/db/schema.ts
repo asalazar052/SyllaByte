@@ -95,7 +95,6 @@ export const courses = sqliteTable(
 		credits: integer('credits'),
 		icon: text('icon').$type<AppIconName>().notNull(),
 		iconBackground: text('icon_background').notNull(),
-		isSample: integer('is_sample', { mode: 'boolean' }).notNull().default(false),
 		// Marks the course's events on the calendar.
 		accentColor: text('accent_color').notNull().default(SyllaColors.blue),
 	},
@@ -191,10 +190,9 @@ export const files = sqliteTable(
 		bytes: integer('bytes').notNull(),
 		// MD5 of the file's contents, as 32 lowercase hex digits. Null where it can't be computed (the web build).
 		checksum: text('checksum'),
-		// Name of the retained copy in the app's syllabi folder. Null when no copy is kept (the web build, or a
-		// sample file that ships with the app).
+		// Name of the retained copy in the app's syllabi folder. Null when no copy is kept (the web build).
 		storagePath: text('storage_path'),
-		// When the user uploaded the file, in milliseconds since the epoch. Null for sample files.
+		// When the user uploaded the file, in milliseconds since the epoch.
 		uploadedAt: integer('uploaded_at'),
 	},
 	(table) => [
@@ -249,15 +247,6 @@ export const appState = sqliteTable(
 	},
 	(table) => [check('app_state_single_row', sql`${table.id} = ${sql.raw(String(APP_STATE_ID))}`)],
 );
-
-export const courseReviewFields = sqliteTable('course_review_fields', {
-	id: integer('id').primaryKey({ autoIncrement: true }),
-	courseId: integer('course_id')
-		.notNull()
-		.references(() => courses.id, { onDelete: 'cascade' }),
-	label: text('label').notNull(),
-	value: text('value').notNull(),
-});
 
 export const semestersRelations = relations(semesters, ({ many }) => ({
 	courses: many(courses),
@@ -324,7 +313,6 @@ export const officeHoursRelations = relations(officeHours, ({ one }) => ({
 export const coursesRelations = relations(courses, ({ one, many }) => ({
 	semester: one(semesters, { fields: [courses.semesterId], references: [semesters.id] }),
 	professor: one(professors, { fields: [courses.professorId], references: [professors.id] }),
-	reviewFields: many(courseReviewFields),
 	officeHours: many(officeHours),
 	events: many(events),
 	files: many(files),
@@ -342,8 +330,4 @@ export const eventsRelations = relations(events, ({ one }) => ({
 export const notificationsRelations = relations(notifications, ({ one }) => ({
 	event: one(events, { fields: [notifications.eventId], references: [events.id] }),
 	course: one(courses, { fields: [notifications.courseId], references: [courses.id] }),
-}));
-
-export const courseReviewFieldsRelations = relations(courseReviewFields, ({ one }) => ({
-	course: one(courses, { fields: [courseReviewFields.courseId], references: [courses.id] }),
 }));

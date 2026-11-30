@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { AppCard } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
-import { SyllaColors } from '@/constants/theme';
+import { ChoiceGrid, ChoiceTile } from '@/components/ui/choice-grid';
 import { semesterCoursesQuery, semestersQuery } from '@/db/queries';
 import { useQuery } from '@/db/use-query';
 import {
@@ -49,6 +49,7 @@ export function CourseAppearancePicker({
 				<CourseIcon
 					icon={appearance.icon}
 					background={appearance.iconBackground}
+					color={appearance.accentColor}
 					width={52}
 					height={52}
 				/>
@@ -60,48 +61,36 @@ export function CourseAppearancePicker({
 				</View>
 			</View>
 			<AppText variant="label">Symbol</AppText>
-			<View
-				accessibilityRole="radiogroup"
-				accessibilityLabel="Course symbol"
-				className="flex-row flex-wrap gap-2"
-			>
-				{COURSE_ICON_OPTIONS.map((symbol) => (
-					<Pressable
-						key={symbol.name}
-						accessibilityRole="radio"
-						accessibilityLabel={`${symbol.label} symbol`}
-						accessibilityState={{ checked: appearance.icon === symbol.name, disabled }}
+			<ChoiceGrid columns={6} items={COURSE_ICON_OPTIONS} label="Course symbol">
+				{(symbol) => (
+					<ChoiceTile
+						label={`${symbol.label} symbol`}
+						selected={appearance.icon === symbol.name}
 						disabled={disabled}
 						onPress={() => onChange({ ...value, icon: symbol.name })}
-						className={`aspect-square w-[14%] items-center justify-center rounded-small border-2 active:opacity-75 ${appearance.icon === symbol.name ? 'border-sylla-navy' : 'border-sylla-border'}`}
-						style={{ backgroundColor: appearance.iconBackground }}
+						fill={appearance.iconBackground}
 					>
-						<AppIcon name={symbol.name} size={22} tintColor={SyllaColors.navy} />
-					</Pressable>
-				))}
-			</View>
+						<AppIcon name={symbol.name} size={22} tintColor={appearance.accentColor} />
+					</ChoiceTile>
+				)}
+			</ChoiceGrid>
 			<AppText variant="label">Color</AppText>
-			<View
-				accessibilityRole="radiogroup"
-				accessibilityLabel="Course color"
-				className="flex-row flex-wrap gap-2"
-			>
-				{COURSE_COLOR_OPTIONS.map((color) => (
-					<Pressable
-						key={color.name}
-						accessibilityRole="radio"
-						accessibilityLabel={`${color.label} color`}
-						accessibilityState={{
-							checked: appearance.accentColor === color.accent,
-							disabled,
-						}}
+			<ChoiceGrid columns={4} items={COURSE_COLOR_OPTIONS} label="Course color">
+				{(color) => (
+					<ChoiceTile
+						label={`${color.label} color`}
+						selected={appearance.accentColor === color.accent}
 						disabled={disabled}
 						onPress={() => onChange({ ...value, color: color.name })}
-						className={`aspect-square w-[21%] rounded-small border-2 active:opacity-75 ${appearance.accentColor === color.accent ? 'border-sylla-navy' : 'border-sylla-border'}`}
-						style={{ backgroundColor: color.background }}
-					/>
-				))}
-			</View>
+						fill={color.background}
+					>
+						<View
+							className="size-6 rounded-full"
+							style={{ backgroundColor: color.accent }}
+						/>
+					</ChoiceTile>
+				)}
+			</ChoiceGrid>
 			<AppText variant="caption" className="text-sylla-muted">
 				Your materials and calendar markers will use this color too.
 			</AppText>

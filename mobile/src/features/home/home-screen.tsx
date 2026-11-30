@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
@@ -29,6 +30,10 @@ export function HomeScreen() {
 	const settings = useSettings();
 	const hasUnread = useHasUnreadNotifications();
 	const { semester, courses } = useCurrentSemesterCourses();
+	// The semester card's emblem borrows the icon and colors of one of its courses, picked when the screen opens.
+	const [emblemPick] = useState(Math.random);
+	const emblemCourse =
+		courses.length > 0 ? courses[Math.floor(emblemPick * courses.length)] : null;
 	const progress = semester ? semesterProgress(semester, today) : null;
 	const weekEnd = progress?.week?.end;
 	const comingUpEnd = addDays(today, COMING_UP_DAYS);
@@ -65,6 +70,15 @@ export function HomeScreen() {
 					summary={progress.summary}
 					courseCount={courses.length}
 					dueThisWeek={dueThisWeek}
+					emblem={
+						emblemCourse
+							? {
+									icon: emblemCourse.icon,
+									background: emblemCourse.iconBackground,
+									color: emblemCourse.accentColor,
+								}
+							: undefined
+					}
 				/>
 			)}
 

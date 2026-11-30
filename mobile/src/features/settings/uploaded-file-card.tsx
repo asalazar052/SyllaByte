@@ -22,7 +22,7 @@ export function UploadedFileCard({ file, processing }: UploadedFileCardProps) {
 	const [confirming, setConfirming] = useState(false);
 	const [working, setWorking] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	// Sample files that ship with the app, and files from the web build, have no copy on the device.
+	// Files from the web build have no copy on the device.
 	const hasCopy = file.storagePath !== null;
 	// The viewer shows a course's syllabus, so a file needs both a copy to show and a course to open it under.
 	const courseId = file.courseId;

@@ -13,7 +13,7 @@ const {
 	coursePalette,
 } = load('src/domain/course-appearance');
 const { validateDraft } = load('src/domain/course-draft');
-const { createSampleDraft } = load('src/features/upload/sample-draft');
+const { createCourseDraft } = require('./fixtures/course-draft.cjs');
 assert.equal(
 	suggestCourseSymbol('CSCE 43203/51703', 'Formal Languages and Computability'),
 	'brain',
@@ -39,12 +39,12 @@ assert.equal(
 	coursePalette[2].accentColor,
 );
 assert.equal(resolveCourseAppearance('CS 101', 'Programming', undefined, []).icon, 'brain');
-assert.ok(validateDraft({ ...createSampleDraft(), appearance: { icon: 'trash', color: 'blue' } }));
+assert.ok(validateDraft({ ...createCourseDraft(), appearance: { icon: 'trash', color: 'blue' } }));
 assert.ok(
-	validateDraft({ ...createSampleDraft(), appearance: { icon: 'courses', color: 'neon' } }),
+	validateDraft({ ...createCourseDraft(), appearance: { icon: 'courses', color: 'neon' } }),
 );
 assert.equal(
-	validateDraft({ ...createSampleDraft(), appearance: undefined }),
+	validateDraft({ ...createCourseDraft(), appearance: undefined }),
 	null,
 	'Old in-memory review drafts still use defaults',
 );
@@ -66,6 +66,15 @@ mod.require = (specifier) => {
 		};
 	if (specifier === '@/domain/course-appearance') return load('src/domain/course-appearance');
 	if (specifier === '@/constants/theme') return require('../src/constants/palette.js');
+	// The grid calls back for each item; this keeps its tiles where the tests can find them.
+	if (specifier === '@/components/ui/choice-grid')
+		return {
+			ChoiceGrid: ({ items, children, ...props }) => ({
+				type: 'ChoiceGrid',
+				props: { ...props, children: items.map(children) },
+			}),
+			ChoiceTile: 'ChoiceTile',
+		};
 	const names = {
 		'@/components/ui/app-card': 'AppCard',
 		'@/components/ui/app-icon': 'AppIcon',
@@ -89,7 +98,8 @@ mod._compile(
 function find(node, predicate) {
 	if (!node || typeof node !== 'object') return;
 	if (predicate(node)) return node;
-	for (const child of [node.props?.children].flat(Infinity)) {
+	const shown = typeof node.type === 'function' ? node.type(node.props) : node;
+	for (const child of [shown.props?.children].flat(Infinity)) {
 		const found = find(child, predicate);
 		if (found) return found;
 	}
@@ -107,20 +117,17 @@ const render = (extra = {}) =>
 let tree = render();
 assert.equal(find(tree, (n) => n.type === 'CourseIcon').props.icon, 'brain');
 assert.equal(
-	find(tree, (n) => n.props?.accessibilityLabel === 'Green color').props.accessibilityState
-		.checked,
-	true,
+	find(tree, (n) => n.type === 'CourseIcon').props.color,
+	coursePalette[1].accentColor,
+	'The preview icon uses the accent color it will be saved with',
 );
-find(tree, (n) => n.props?.accessibilityLabel === 'Feather symbol').props.onPress();
-find(render(), (n) => n.props?.accessibilityLabel === 'Lavender color').props.onPress();
+assert.equal(find(tree, (n) => n.props?.label === 'Green color').props.selected, true);
+find(tree, (n) => n.props?.label === 'Feather symbol').props.onPress();
+find(render(), (n) => n.props?.label === 'Lavender color').props.onPress();
 assert.deepEqual(chosen, { icon: 'feather', color: 'purple' });
 tree = render({ code: 'MATH 101', title: 'Calculus' });
 assert.equal(find(tree, (n) => n.type === 'CourseIcon').props.icon, 'feather');
-assert.equal(
-	find(tree, (n) => n.props?.accessibilityLabel === 'Lavender color').props.accessibilityState
-		.checked,
-	true,
-);
+assert.equal(find(tree, (n) => n.props?.label === 'Lavender color').props.selected, true);
 find(
 	tree,
 	(n) =>
@@ -129,8 +136,7 @@ find(
 ).props.onPress();
 assert.deepEqual(chosen, emptyAppearance());
 assert.equal(
-	find(render({ disabled: true }), (n) => n.props?.accessibilityLabel === 'Feather symbol').props
-		.disabled,
+	find(render({ disabled: true }), (n) => n.props?.label === 'Feather symbol').props.disabled,
 	true,
 );
 assert.equal(COURSE_ICON_OPTIONS.length, 18);
@@ -139,34 +145,31 @@ console.log(
 	'PASS: subject suggestions, themed choices, preview, manual overrides, reset, disabled state and old-draft compatibility.',
 );
 
-// Exercise the course header's actual tap, save, validation and cancel handlers.
-let hookValues = [];
-let hookIndex = 0;
-const titleWrites = [];
-let failTitleSave = false;
+// The course page's header: a menu at the top right holds Edit Appearance and the red Delete Course, which
+// opens the confirmation. The title and icon are plain, with no pencil to press.
+const pushes = [];
+const replaces = [];
+let headerState = [];
+let headerCursor = 0;
 const headerModule = new Module(__filename, module);
 headerModule.require = (specifier) => {
 	if (specifier === 'react')
 		return {
 			useState(initial) {
-				const index = hookIndex++;
-				if (!(index in hookValues))
-					hookValues[index] = typeof initial === 'function' ? initial() : initial;
+				const slot = headerCursor++;
+				if (!(slot in headerState)) headerState[slot] = initial;
 				return [
-					hookValues[index],
+					headerState[slot],
 					(next) => {
-						hookValues[index] = next;
+						headerState[slot] = next;
 					},
 				];
 			},
 		};
-	if (specifier === 'react-native') return { View: 'View', Pressable: 'Pressable' };
-	if (specifier === '@/domain/commands')
+	if (specifier === 'react-native') return { View: 'View' };
+	if (specifier === 'expo-router')
 		return {
-			updateCourseTitle(id, title) {
-				if (failTitleSave) throw new Error('Storage unavailable');
-				titleWrites.push({ id, title: title.trim() });
-			},
+			router: { push: (href) => pushes.push(href), replace: (href) => replaces.push(href) },
 		};
 	if (specifier === '@/components/ui/page-header')
 		return { PageHeader: 'PageHeader', goBackOr() {} };
@@ -198,39 +201,52 @@ const course = {
 	...coursePalette[0],
 	semester: { name: 'Fall 2026' },
 };
-function renderHeader() {
-	hookIndex = 0;
-	return headerModule.exports.CourseHeader({ course });
-}
-function titleButton(tree, label) {
-	return find(tree, (n) => n.type === 'AppButton' && n.props.label === label);
-}
-tree = renderHeader();
-assert.equal(titleButton(tree, 'Edit symbol and color'), undefined);
-const header = find(tree, (n) => n.type === 'PageHeader');
-assert.equal(header.props.accessory.type, 'EditableCourseIcon');
-assert.equal(header.props.accessory.props.courseId, 77);
-find(renderHeader(), (n) => n.type === 'PageHeader').props.onTitlePress();
-tree = renderHeader();
-assert.equal(find(tree, (n) => n.type === 'TextField').props.value, course.title);
-find(tree, (n) => n.type === 'TextField').props.onChangeText('   ');
-titleButton(renderHeader(), 'Save title').props.onPress();
-assert.equal(titleWrites.length, 0, 'Blank titles are rejected');
-find(renderHeader(), (n) => n.type === 'TextField').props.onChangeText('  New title  ');
-failTitleSave = true;
-titleButton(renderHeader(), 'Save title').props.onPress();
-assert.ok(find(renderHeader(), (n) => n.props?.accessibilityRole === 'alert'));
-failTitleSave = false;
-titleButton(renderHeader(), 'Save title').props.onPress();
-assert.deepEqual(titleWrites, [{ id: 77, title: 'New title' }]);
+const renderHeader = (value = course) => {
+	headerCursor = 0;
+	return headerModule.exports.CourseHeader({ course: value });
+};
+let header = renderHeader();
+const pageHeader = find(header, (n) => n.type === 'PageHeader');
 assert.equal(
-	find(renderHeader(), (n) => n.type === 'TextField'),
+	pageHeader.props.onTitlePress,
+	undefined,
+	'The title has no pencil on the course page',
+);
+assert.equal(pageHeader.props.titleSlot, undefined);
+assert.equal(pageHeader.props.accessory.type, 'CourseIcon', 'The icon is plain, not a button');
+assert.equal(
+	pageHeader.props.accessory.props.color,
+	course.accentColor,
+	'The icon keeps its accent color',
+);
+const items = pageHeader.props.menu.props.items;
+assert.deepEqual(
+	items.map((item) => [item.label, Boolean(item.destructive)]),
+	[
+		['Edit Appearance', false],
+		['Delete Course', true],
+	],
+);
+assert.equal(find(header, (n) => n.type === 'DeleteCourseDialog').props.visible, false);
+items[0].onPress();
+assert.deepEqual(pushes, [{ pathname: '/courses/[id]/appearance', params: { id: 77 } }]);
+items[1].onPress();
+let dialog = find(renderHeader(), (n) => n.type === 'DeleteCourseDialog');
+assert.equal(dialog.props.visible, true, 'Delete Course opens the confirmation');
+assert.equal(dialog.props.id, 77);
+assert.equal(dialog.props.code, 'CS 101');
+dialog.props.onClose();
+dialog = find(renderHeader(), (n) => n.type === 'DeleteCourseDialog');
+assert.equal(dialog.props.visible, false, 'Cancelling closes it');
+dialog.props.onDeleted();
+assert.deepEqual(replaces, ['/courses'], 'A deleted course returns to the list');
+headerCursor = 0;
+header = headerModule.exports.CourseHeader({ course: undefined });
+assert.equal(find(header, (n) => n.type === 'PageHeader').props.menu, undefined);
+assert.equal(
+	find(header, (n) => n.type === 'DeleteCourseDialog'),
 	undefined,
 );
-find(renderHeader(), (n) => n.type === 'PageHeader').props.onTitlePress();
-find(renderHeader(), (n) => n.type === 'TextField').props.onChangeText('Discard this');
-titleButton(renderHeader(), 'Cancel').props.onPress();
-assert.equal(titleWrites.length, 1, 'Cancel does not write');
 console.log(
-	'PASS: the course header opens the appearance screen from the icon; title validation, retry and cancel work.',
+	'PASS: the course page has an options menu with Edit Appearance and a red Delete Course, and plain title and icon.',
 );

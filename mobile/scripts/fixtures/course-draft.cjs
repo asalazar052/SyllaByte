@@ -1,12 +1,8 @@
-import { emptyAppearance } from '@/domain/course-appearance';
-import type { CourseDraft } from '@/domain/course-draft';
-import { emptyGrading } from '@/domain/grades/grade-math';
-
-// The made-up course the demo extraction "finds" in any PDF. Real extraction replaces it.
-export function createSampleDraft(): CourseDraft {
+// A reviewed course as the review form hands it over, for tests that save or validate one.
+function createCourseDraft() {
 	return {
-		appearance: emptyAppearance(),
-		grading: emptyGrading(),
+		appearance: { icon: null, color: null },
+		grading: { notes: [], categories: [] },
 		code: 'CS 240',
 		title: 'Data Structures',
 		semester: 'Fall 2026',
@@ -70,3 +66,4 @@ export function createSampleDraft(): CourseDraft {
 		],
 	};
 }
+module.exports = { createCourseDraft };

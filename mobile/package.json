@@ -19,7 +19,7 @@
 		"test:course-extraction": "node scripts/test-course-extraction.cjs && node scripts/test-syllabus-accuracy.cjs",
 		"test:grades": "node scripts/test-grade-calculator.cjs && node scripts/test-score-entry.cjs && node scripts/test-score-navigation.cjs && node scripts/test-target-planner.cjs && node scripts/test-course-colors.cjs",
 		"test:migrations": "node scripts/test-migration-bundle.cjs",
-		"test:course-appearance": "node scripts/test-course-appearance.cjs",
+		"test:course-appearance": "node scripts/test-course-appearance.cjs && node scripts/test-course-title.cjs",
 		"test:materials": "node scripts/test-material-types.cjs"
 	},
 	"dependencies": {

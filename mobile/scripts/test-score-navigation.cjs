@@ -97,6 +97,7 @@ mod.require = (specifier) => {
 		'@/components/ui/app-card': 'AppCard',
 		'@/components/ui/app-icon': 'AppIcon',
 		'@/components/ui/app-text': 'AppText',
+		'@/components/ui/info-dialog': 'InfoDialog',
 		'@/components/ui/page-header': 'PageHeader',
 		'@/components/ui/screen': 'Screen',
 		'./grade-summary': 'GradeSummary',

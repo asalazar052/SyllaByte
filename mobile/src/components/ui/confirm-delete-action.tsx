@@ -4,34 +4,38 @@ import { Pressable, View } from 'react-native';
 import { AppText } from './app-text';
 import { ConfirmDialog } from './confirm-dialog';
 
-// A red button that asks before deleting something. `onDelete` does the deleting and throws if it can't;
-// `onDeleted` runs once it is gone, so the screen showing it can close. `label` names the button and the
-// final choice ('Delete course'), and `failureMessage` is shown if `onDelete` throws.
-export function ConfirmDeleteAction({
+type DeleteDetails = {
+	// Names the final choice in the dialog ('Delete course').
+	label: string;
+	title: string;
+	message: string;
+	// Shown if `onDelete` throws.
+	failureMessage: string;
+	// Does the deleting, and throws if it can't.
+	onDelete: () => void;
+	// Runs once it is gone, so the screen showing it can close.
+	onDeleted: () => void;
+};
+
+// The question that comes before deleting something, opened and closed by whoever shows it. It locks while the
+// delete runs and shows `failureMessage` if it fails.
+export function ConfirmDeleteDialog({
+	visible,
+	onClose,
 	label,
 	title,
 	message,
 	failureMessage,
 	onDelete,
 	onDeleted,
-	className = '',
-}: {
-	label: string;
-	title: string;
-	message: string;
-	failureMessage: string;
-	onDelete: () => void;
-	onDeleted: () => void;
-	className?: string;
-}) {
-	const [confirming, setConfirming] = useState(false);
+}: DeleteDetails & { visible: boolean; onClose: () => void }) {
 	const [error, setError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
 	const busy = useRef(false);
 
 	function cancel() {
 		if (!busy.current) {
-			setConfirming(false);
+			onClose();
 			setError(null);
 		}
 	}
@@ -49,10 +53,30 @@ export function ConfirmDeleteAction({
 			setDeleting(false);
 			return;
 		}
-		setConfirming(false);
+		onClose();
 		onDeleted();
 	}
 
+	return (
+		<ConfirmDialog
+			visible={visible}
+			title={title}
+			message={message}
+			confirmLabel={label}
+			busy={deleting}
+			error={error}
+			onCancel={cancel}
+			onConfirm={confirm}
+		/>
+	);
+}
+
+// A red button that asks before deleting something, for a screen where deleting is a button of its own.
+export function ConfirmDeleteAction({
+	className = '',
+	...details
+}: DeleteDetails & { className?: string }) {
+	const [confirming, setConfirming] = useState(false);
 	return (
 		<View className={`${className} border-t border-sylla-border pt-4`}>
 			<Pressable
@@ -61,18 +85,13 @@ export function ConfirmDeleteAction({
 				className="min-h-12 items-center justify-center"
 			>
 				<AppText variant="label" className="text-red-700">
-					{label}
+					{details.label}
 				</AppText>
 			</Pressable>
-			<ConfirmDialog
+			<ConfirmDeleteDialog
+				{...details}
 				visible={confirming}
-				title={title}
-				message={message}
-				confirmLabel={label}
-				busy={deleting}
-				error={error}
-				onCancel={cancel}
-				onConfirm={confirm}
+				onClose={() => setConfirming(false)}
 			/>
 		</View>
 	);
