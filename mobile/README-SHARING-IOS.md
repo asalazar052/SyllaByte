@@ -96,13 +96,22 @@ SYLLABYTE_PACKAGE_DIR="$(mktemp -d)"
 
 mkdir -p "$SYLLABYTE_PACKAGE_DIR/Payload"
 
-ditto \
+ditto --norsrc --noextattr --noqtn --noacl \
   dist/ios-sideload/Build/Products/Release-iphoneos/SyllaByte.app \
   "$SYLLABYTE_PACKAGE_DIR/Payload/SyllaByte.app"
 
-ditto -c -k --keepParent \
+rm -f "$PWD/dist/SyllaByte.ipa"
+ditto -c -k --norsrc --noextattr --noqtn --noacl --keepParent \
   "$SYLLABYTE_PACKAGE_DIR/Payload" \
   "$PWD/dist/SyllaByte.ipa"
+```
+
+The `--norsrc --noextattr` flags matter: without them macOS adds hidden `._*`
+files to the archive (from attributes like `com.apple.provenance`), and AltStore
+rejects the IPA as an invalid format. Confirm none slipped in; this should print `0`:
+
+```sh
+unzip -l dist/SyllaByte.ipa | grep -c '/\._'
 ```
 
 The file to send is:
@@ -196,6 +205,8 @@ data. Verify that existing courses and scores remain after the first update.
   build before packaging; do not send an old IPA as if it were the new build.
 - **No workspace:** run `npx expo prebuild --platform ios` from `mobile/` and
   confirm that CocoaPods installation completes successfully.
+- **AltStore says the app is in an invalid format:** the IPA probably contains
+  `._*` files. Repackage with the flags in step 3 and check the `grep -c` count is `0`.
 - **AltServer cannot find the iPhone:** unlock and connect it by USB, accept Trust
   prompts, and check Finder's Wi-Fi syncing setting.
 - **App stops opening after a week:** refresh its signing through AltStore and

@@ -1,8 +1,11 @@
 # Welcome to your Expo app 👋
 
 To share a standalone iPhone build for free using AltStore Classic, follow the
-[iPhone sharing guide](./README-SHARING.md). It covers local builds, installation,
+[iPhone sharing guide](./README-SHARING-IOS.md). It covers local builds, installation,
 weekly signing refreshes, and manually distributing updates.
+
+To share a standalone Android build as a sideloaded APK, follow the
+[Android sharing guide](./README-SHARING-ANDROID.md).
 
 For physical iPhone and Android setup, follow the
 [project's device instructions](../README.md#running-on-a-physical-iphone).
