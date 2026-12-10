@@ -9,6 +9,8 @@ export function ConfirmDialog({
 	title,
 	message,
 	confirmLabel,
+	busyLabel = 'Deleting…',
+	tone = 'danger',
 	busy = false,
 	error,
 	onCancel,
@@ -18,6 +20,10 @@ export function ConfirmDialog({
 	title: string;
 	message: string;
 	confirmLabel: string;
+	// What the confirm button says while `busy`.
+	busyLabel?: string;
+	// 'danger' is red, for something that can't be undone. 'default' is for an ordinary question.
+	tone?: 'danger' | 'default';
 	busy?: boolean;
 	error?: string | null;
 	onCancel: () => void;
@@ -53,10 +59,10 @@ export function ConfirmDialog({
 							accessibilityState={{ disabled: busy, busy }}
 							disabled={busy}
 							onPress={onConfirm}
-							className="min-h-12 items-center justify-center rounded-small bg-red-700 px-4"
+							className={`min-h-12 items-center justify-center rounded-small px-4 ${tone === 'danger' ? 'bg-red-700' : 'bg-sylla-navy'}`}
 						>
 							<AppText variant="label" className="text-white">
-								{busy ? 'Deleting…' : confirmLabel}
+								{busy ? busyLabel : confirmLabel}
 							</AppText>
 						</Pressable>
 					</View>

@@ -17,6 +17,7 @@ import { useQuery } from '@/db/use-query';
 import { eventTypeInfo } from '@/domain/event-types';
 import { useToday } from '@/hooks/use-now';
 import { useStoredState } from '@/hooks/use-stored-state';
+import { useTutorialActive } from '@/hooks/use-tutorial';
 import { courseColor } from '@/lib/colors';
 import { addMonths, formatLongDate, monthWeeks, startOfMonth } from '@/lib/dates';
 import { isoToDate } from '@/lib/format';
@@ -61,6 +62,7 @@ export function CalendarScreen() {
 	const gridStart = weeks[0][0];
 	const gridEnd = weeks[weeks.length - 1][6];
 	const { semester, courses } = useCurrentSemesterCourses();
+	const tutorialActive = useTutorialActive();
 	const { data: monthEvents } = useQuery(eventsBetweenQuery(gridStart, gridEnd), [
 		gridStart,
 		gridEnd,
@@ -135,6 +137,9 @@ export function CalendarScreen() {
 				action={{
 					icon: 'calendarPlus',
 					label: 'Add an item',
+					// Turned off during the first-time tour, which points at it without letting it be used.
+					disabled: tutorialActive,
+					tutorialId: 'calendar-add',
 					onPress: () =>
 						router.push({ pathname: '/calendar/add', params: { date: selected } }),
 				}}

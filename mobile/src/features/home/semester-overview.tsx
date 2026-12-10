@@ -12,6 +12,7 @@ import Animated, {
 import { AppIcon, type AppIconName } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { SyllaColors } from '@/constants/theme';
+import { useTutorialTap, useTutorialTarget } from '@/hooks/use-tutorial';
 import { ImpactFeedbackStyle, tapHaptic } from '@/lib/haptics';
 import { plural } from '@/lib/plural';
 
@@ -101,6 +102,11 @@ export function SemesterOverview({
 	const [lineTaps, setLineTaps] = useState(0);
 	const [statTaps, setStatTaps] = useState(0);
 	const reduceMotion = useReducedMotion();
+	// The first-time tour asks the user to tap each part of the card.
+	const lineTarget = useTutorialTarget('home-quip');
+	const lineTutorialTap = useTutorialTap('home-quip');
+	const statsTarget = useTutorialTarget('home-stats');
+	const statsTutorialTap = useTutorialTap('home-stats');
 	const scale = useSharedValue(1);
 	const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 	// Whether this card plays the intro, and whether it is still waiting to. Decided when it first appears.
@@ -165,6 +171,7 @@ export function SemesterOverview({
 		<Animated.View style={animatedStyle}>
 			<View className="overflow-hidden rounded-[22px] bg-sylla-navy">
 				<Pressable
+					ref={lineTarget}
 					accessibilityRole="button"
 					accessibilityLabel={`${headline}. ${name}. ${summary}`}
 					accessibilityHint="Shows another line"
@@ -174,6 +181,7 @@ export function SemesterOverview({
 					onPress={() => {
 						setLineTaps((count) => count + 1);
 						dip();
+						lineTutorialTap();
 					}}
 					className="flex-row items-center justify-between gap-3 px-5 pb-[9px] pt-5 active:bg-white/5"
 				>
@@ -194,6 +202,7 @@ export function SemesterOverview({
 					<Emblem look={emblem} />
 				</Pressable>
 				<Pressable
+					ref={statsTarget}
 					accessibilityRole="button"
 					accessibilityLabel={`${courses}, ${dueThisWeek} due this week`}
 					accessibilityHint="Spins the numbers"
@@ -202,6 +211,7 @@ export function SemesterOverview({
 					onPress={() => {
 						setStatTaps((count) => count + 1);
 						dip();
+						statsTutorialTap();
 					}}
 					className="px-5 pb-5 pt-[9px] active:bg-white/5"
 				>

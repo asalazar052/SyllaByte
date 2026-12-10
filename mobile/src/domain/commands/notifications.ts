@@ -5,8 +5,8 @@ import { APP_STATE_ID, appState, events, notifications, settings, SETTINGS_ID } 
 import { toIsoDate } from '@/lib/dates';
 
 import { recordNotification } from '../notifications/record';
-import { reminderText } from '../notifications/text';
-import { reminderFireTime, resolveReminder } from '../reminders/resolve';
+import { dueNowText, reminderText } from '../notifications/text';
+import { dueFireTime, reminderFireTime, resolveReminder } from '../reminders/resolve';
 
 export function markNotificationRead(id: number) {
 	db.update(notifications)
@@ -60,17 +60,36 @@ export function recordFiredReminders(now = new Date()) {
 		const fired = [];
 		for (const event of candidates) {
 			const reminder = resolveReminder(event, defaults);
-			if (!reminder.enabled) continue;
 			const fire = reminderFireTime(event.date, reminder);
-			const at = fire.at.getTime();
-			if (at > since && at <= nowMs) fired.push({ event, reminder, fire, at });
+			if (reminder.enabled && fire.at.getTime() > since && fire.at.getTime() <= nowMs)
+				fired.push({
+					event,
+					at: fire.at.getTime(),
+					key: `reminder:${event.id}:${fire.date}:${fire.time}`,
+					text: reminderText(event, reminder.daysAhead),
+				});
+			// The item goes off at its own time too, whatever its reminder is. A reminder at that same moment
+			// already says it, so only one of the two is recorded.
+			const due = dueFireTime(event.date, event.startTime, defaults);
+			if (
+				defaults.dueNotificationsEnabled &&
+				due.at.getTime() > since &&
+				due.at.getTime() <= nowMs &&
+				!(reminder.enabled && fire.at.getTime() === due.at.getTime())
+			)
+				fired.push({
+					event,
+					at: due.at.getTime(),
+					key: `due:${event.id}:${due.date}:${due.time}`,
+					text: dueNowText(event),
+				});
 		}
 		fired.sort((a, b) => b.at - a.at);
-		for (const { event, reminder, fire, at } of fired.slice(0, MAX_RECORDED_AT_ONCE)) {
+		for (const { event, at, key, text } of fired.slice(0, MAX_RECORDED_AT_ONCE)) {
 			recordNotification(tx, {
 				kind: 'reminder',
-				dedupeKey: `reminder:${event.id}:${fire.date}:${fire.time}`,
-				...reminderText(event, reminder.daysAhead),
+				dedupeKey: key,
+				...text,
 				eventType: event.type,
 				eventId: event.id,
 				courseId: event.courseId,

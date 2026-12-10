@@ -6,5 +6,6 @@ export * from './events';
 export * from './files';
 export * from './grades';
 export * from './notifications';
+export * from './semesters';
 export * from './settings';
 export * from './syllabus';

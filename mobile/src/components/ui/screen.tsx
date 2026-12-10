@@ -3,6 +3,7 @@ import {
 	type ReactNode,
 	type Ref,
 	useCallback,
+	useImperativeHandle,
 	useMemo,
 	useRef,
 	useState,
@@ -17,6 +18,8 @@ import {
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { TutorialScrollContext, type TutorialScroller } from '@/hooks/use-tutorial';
 
 import { ScreenOverlayContext } from './screen-overlay';
 
@@ -36,6 +39,30 @@ export function Screen({
 	grabber?: boolean;
 }) {
 	const rootRef = useRef<ComponentRef<typeof View>>(null);
+	const scrollView = useRef<ComponentRef<typeof ScrollView>>(null);
+	const scrollOffset = useRef(0);
+	// The screen's own ref also serves the one a caller asked for.
+	useImperativeHandle(scrollRef, () => scrollView.current!);
+	// Lets the first-time tour bring something on this screen into view.
+	const tutorialScroller = useMemo<TutorialScroller>(
+		() => ({
+			viewport: () =>
+				new Promise((resolve) => {
+					const root = rootRef.current;
+					if (!root) resolve(undefined);
+					else
+						root.measureInWindow((_x, y, _width, viewHeight) =>
+							resolve({ y, height: viewHeight }),
+						);
+				}),
+			scrollBy: (distance) =>
+				scrollView.current?.scrollTo({
+					y: Math.max(0, scrollOffset.current + distance),
+					animated: true,
+				}),
+		}),
+		[],
+	);
 	const [height, setHeight] = useState(0);
 	const [overlay, setOverlay] = useState<ReactNode>(null);
 	const overlayOpen = useRef(false);
@@ -45,6 +72,7 @@ export function Screen({
 	const scrollY = useSharedValue(0);
 	const scrollYAtPresent = useSharedValue(0);
 	function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+		scrollOffset.current = event.nativeEvent.contentOffset.y;
 		scrollY.set(event.nativeEvent.contentOffset.y);
 	}
 	const overlayStyle = useAnimatedStyle(() => ({
@@ -103,18 +131,20 @@ export function Screen({
 							<View className="h-1 w-[64px] rounded-full bg-sylla-muted/50" />
 						</View>
 					)}
-					<ScrollView
-						ref={scrollRef}
-						onScroll={onScroll}
-						scrollEventThrottle={16}
-						onTouchStart={rememberTouch}
-						onTouchEnd={dismissOnTap}
-						keyboardShouldPersistTaps="handled"
-						automaticallyAdjustKeyboardInsets
-						contentContainerClassName="w-full max-w-xl grow gap-6 self-center px-6 pb-8 pt-3"
-					>
-						{children}
-					</ScrollView>
+					<TutorialScrollContext.Provider value={tutorialScroller}>
+						<ScrollView
+							ref={scrollView}
+							onScroll={onScroll}
+							scrollEventThrottle={16}
+							onTouchStart={rememberTouch}
+							onTouchEnd={dismissOnTap}
+							keyboardShouldPersistTaps="handled"
+							automaticallyAdjustKeyboardInsets
+							contentContainerClassName="w-full max-w-xl grow gap-6 self-center px-6 pb-8 pt-3"
+						>
+							{children}
+						</ScrollView>
+					</TutorialScrollContext.Provider>
 					{overlay && (
 						<View
 							pointerEvents="box-none"

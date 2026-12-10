@@ -37,6 +37,15 @@ export function reminderText(
 	};
 }
 
+// 'Problem set 3 is due now', with 'MATH 201 · Submit by Sep 23 at 11:59 PM.' under it.
+export function dueNowText(event: Parameters<typeof reminderText>[0]) {
+	const { title, body } = reminderText(event, 0);
+	return {
+		title: event.startTime === null ? title : title.replace(/ today$/, ' now'),
+		body,
+	};
+}
+
 // 'Your MATH 201 syllabus is ready', with what was found under it.
 export function syllabusText(courseCode: string, dateCount: number) {
 	return {

@@ -11,6 +11,7 @@ import { useDatabase } from '@/db/use-database';
 import { configurePorts } from '@/domain/ports';
 import { ReminderSync } from '@/features/reminders/reminder-sync';
 import { requestReminderPermission } from '@/features/reminders/reminders';
+import { TutorialProvider } from '@/features/tutorial';
 import { SyllabusPickerProvider } from '@/features/upload';
 import { showEventOnCalendar } from '@/lib/show-event';
 
@@ -50,17 +51,19 @@ export default function RootLayout() {
 			<SyllabusPickerProvider>
 				<StatusBar style="dark" />
 				<ReminderSync onOpenEvent={showEventOnCalendar} />
-				<Stack
-					screenOptions={{
-						headerShown: false,
-						contentStyle: { backgroundColor: SyllaColors.background },
-					}}
-				>
-					<Stack.Screen name="(tabs)" />
-					<Stack.Screen name="upload" options={{ presentation: 'modal' }} />
-					<Stack.Screen name="reader-preview" options={{ presentation: 'modal' }} />
-					<Stack.Screen name="event/[id]" options={{ presentation: 'modal' }} />
-				</Stack>
+				<TutorialProvider>
+					<Stack
+						screenOptions={{
+							headerShown: false,
+							contentStyle: { backgroundColor: SyllaColors.background },
+						}}
+					>
+						<Stack.Screen name="(tabs)" />
+						<Stack.Screen name="upload" options={{ presentation: 'modal' }} />
+						<Stack.Screen name="reader-preview" options={{ presentation: 'modal' }} />
+						<Stack.Screen name="event/[id]" options={{ presentation: 'modal' }} />
+					</Stack>
+				</TutorialProvider>
 			</SyllabusPickerProvider>
 		</ThemeProvider>
 	);

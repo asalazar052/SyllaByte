@@ -123,7 +123,10 @@ export function ReviewForm() {
 					onChange={(appearance) => update('appearance', appearance)}
 					disabled={saving}
 				/>
-				<AppCard>
+				{/* A section that can lose height is keyed by its shape, so it is rebuilt when that changes
+				    rather than patched. The native date and time pickers inside can otherwise be left
+				    behind, overlapping what moves up beneath them. */}
+				<AppCard key={`details-${includeDetails}-${draft.startTime === null}`}>
 					<AppText variant="heading">Course details · Optional</AppText>
 					<Check
 						label="Include course details"
@@ -156,7 +159,7 @@ export function ReviewForm() {
 						</>
 					)}
 				</AppCard>
-				<AppCard>
+				<AppCard key={`professor-${includeProfessor}-${draft.officeStart === null}`}>
 					<AppText variant="heading">Professor and office hours · Optional</AppText>
 					<Check
 						label="Include professor and office hours"
@@ -233,7 +236,10 @@ export function ReviewForm() {
 								),
 							);
 						return (
-							<View key={item.id} className="gap-2 border-t border-sylla-border pt-3">
+							<View
+								key={`${item.id}:${item.include}:${timeMinutes === null}`}
+								className="gap-2 border-t border-sylla-border pt-3"
+							>
 								<Check
 									label={`Include ${item.title || 'date'} in Calendar`}
 									checked={item.include}
@@ -322,7 +328,10 @@ export function ReviewForm() {
 								),
 							);
 						return (
-							<View key={item.id} className="gap-2 border-t border-sylla-border pt-3">
+							<View
+								key={`${item.id}:${item.include}`}
+								className="gap-2 border-t border-sylla-border pt-3"
+							>
 								<Check
 									label={`Include ${item.title || 'material'}`}
 									checked={item.include}
