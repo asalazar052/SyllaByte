@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
 import { SyllaColors } from '@/constants/theme';
+import { useTutorialTarget } from '@/hooks/use-tutorial';
 import { lighten } from '@/lib/colors';
 import { dayOfMonth, formatLongDate, formatMonth } from '@/lib/dates';
 import { plural } from '@/lib/plural';
@@ -102,6 +103,10 @@ export function MonthCalendar({
 	onToday: () => void;
 }) {
 	const lastTap = useRef<{ category: EventCategory; at: number } | null>(null);
+	// The first-time tour points at these three parts.
+	const navTarget = useTutorialTarget('calendar-nav');
+	const gridTarget = useTutorialTarget('calendar-grid');
+	const legendTarget = useTutorialTarget('calendar-legend');
 
 	// One tap switches a type on or off. A second tap on the same type right after it shows only that type.
 	function pressCategory(category: EventCategory, at: number) {
@@ -117,7 +122,7 @@ export function MonthCalendar({
 
 	return (
 		<View className="gap-3">
-			<View className="flex-row items-center justify-between">
+			<View ref={navTarget} className="flex-row items-center justify-between">
 				<AppText variant="section" accessibilityRole="header">
 					{formatMonth(month)}
 				</AppText>
@@ -146,7 +151,7 @@ export function MonthCalendar({
 				</View>
 			</View>
 
-			<View className="gap-1">
+			<View ref={gridTarget} className="gap-1">
 				<View className="flex-row gap-[5px]" accessible={false}>
 					{WEEKDAY_HEADINGS.map((heading, index) => (
 						<AppText
@@ -176,7 +181,7 @@ export function MonthCalendar({
 				))}
 			</View>
 
-			<View className="flex-row flex-wrap gap-x-[18px] gap-y-1.5">
+			<View ref={legendTarget} className="flex-row flex-wrap gap-x-[18px] gap-y-1.5">
 				{eventCategories.map((category) => {
 					const shown = !hiddenCategories.includes(category);
 					const { shape, label } = categoryInfo[category];

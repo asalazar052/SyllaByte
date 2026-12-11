@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SyllaColors } from '@/constants/theme';
+import { useTutorialTap, useTutorialTarget } from '@/hooks/use-tutorial';
 
 import { AppIcon, type AppIconName } from './ui/app-icon';
 import { AppText } from './ui/app-text';
@@ -13,9 +14,14 @@ function TabButton({
 	icon,
 	children,
 	isFocused,
+	ref,
+	onPress,
 	...props
 }: Omit<TabTriggerSlotProps, 'ref'> & { icon: AppIconName; ref?: Ref<ComponentRef<typeof View>> }) {
 	const pathname = usePathname();
+	// The first-time tour points at each tab, and moves on when the one it points at is tapped.
+	const tutorialRef = useTutorialTarget(`tab-${icon}`);
+	const tutorialTap = useTutorialTap(`tab-${icon}`);
 	// A course detail still belongs to the Courses tab.
 	const focused = pathname
 		? pathname === `/${icon}` || pathname.startsWith(`/${icon}/`)
@@ -23,6 +29,15 @@ function TabButton({
 	return (
 		<Pressable
 			{...props}
+			ref={(node) => {
+				if (typeof ref === 'function') ref(node);
+				else if (ref) ref.current = node;
+				tutorialRef(node);
+			}}
+			onPress={(event) => {
+				onPress?.(event);
+				tutorialTap();
+			}}
 			// TabTrigger injects a row layout as `style`, which would win over the className below.
 			style={undefined}
 			accessibilityRole="tab"

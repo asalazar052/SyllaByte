@@ -45,8 +45,13 @@ export function createEvent({ reminder, ...values }: NewEvent) {
 		.values({ ...values, ...reminderToFields(reminder, currentDefaults()) })
 		.returning({ id: events.id })
 		.get();
-	// A reminder was set, so this is the moment to ask to send notifications.
-	if (reminder.enabled) void ports.requestNotificationPermission();
+	// Something will notify for this item, so this is the moment to ask to send notifications.
+	if (
+		reminder.enabled ||
+		db.select().from(settings).where(eq(settings.id, SETTINGS_ID)).get()
+			?.dueNotificationsEnabled
+	)
+		void ports.requestNotificationPermission();
 	return id;
 }
 

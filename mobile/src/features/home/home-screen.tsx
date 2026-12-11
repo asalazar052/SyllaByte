@@ -11,7 +11,9 @@ import { useQuery } from '@/db/use-query';
 import { eventTypeInfo } from '@/domain/event-types';
 import { ImportantDatesList } from '@/features/courses';
 import { useNow } from '@/hooks/use-now';
+import { useTutorialActive } from '@/hooks/use-tutorial';
 import { addDays, toIsoDate } from '@/lib/dates';
+import { greetingTitle } from '@/lib/greeting';
 
 import { SemesterOverview } from './semester-overview';
 import { semesterProgress } from './semester-progress';
@@ -19,10 +21,6 @@ import { SyllabusProgressCard } from './syllabus-progress-card';
 
 // How many days ahead, counting from today, "Coming up" reaches.
 const COMING_UP_DAYS = 30;
-
-function greeting(hour: number) {
-	return hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
-}
 
 export function HomeScreen() {
 	const now = useNow();
@@ -34,6 +32,8 @@ export function HomeScreen() {
 	const [emblemPick] = useState(Math.random);
 	const emblemCourse =
 		courses.length > 0 ? courses[Math.floor(emblemPick * courses.length)] : null;
+	// A new install has no semester yet, so the first-time tour shows a sample card to tap.
+	const showSample = useTutorialActive() && !semester;
 	const progress = semester ? semesterProgress(semester, today) : null;
 	const weekEnd = progress?.week?.end;
 	const comingUpEnd = addDays(today, COMING_UP_DAYS);
@@ -47,13 +47,13 @@ export function HomeScreen() {
 		? upcoming.filter(({ item }) => item.date <= weekEnd && eventTypeInfo[item.type].deadline)
 				.length
 		: 0;
-	const name = (settings?.preferredName || settings?.fullName)?.trim().split(/\s+/)[0];
+	const name = settings?.preferredName || settings?.fullName;
 
 	return (
 		<Screen>
 			<TabHeader
 				eyebrow="SYLLABYTE / YOUR SEMESTER"
-				title={`${greeting(now.getHours())}${name ? `, ${name}.` : '.'}`}
+				title={greetingTitle(now.getHours(), name)}
 				action={{
 					icon: 'bell',
 					label: hasUnread
@@ -79,6 +79,15 @@ export function HomeScreen() {
 								}
 							: undefined
 					}
+				/>
+			)}
+
+			{showSample && (
+				<SemesterOverview
+					name="Sample semester"
+					summary="Week 4 of 16  ·  Sep 21–27"
+					courseCount={4}
+					dueThisWeek={3}
 				/>
 			)}
 

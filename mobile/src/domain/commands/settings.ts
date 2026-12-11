@@ -12,11 +12,13 @@ export function updateSettings(values: SettingsEdit) {
 	// Changing the default reminder changes when every item without its own reminder goes off.
 	if (
 		values.defaultRemindersEnabled !== undefined ||
+		values.dueNotificationsEnabled !== undefined ||
 		values.reminderDaysAhead !== undefined ||
 		values.reminderTime !== undefined
 	)
 		catchUpReminders();
 	db.update(settings).set(values).where(eq(settings.id, SETTINGS_ID)).run();
-	// Turning reminders on is the moment to ask to send notifications.
-	if (values.defaultRemindersEnabled) void ports.requestNotificationPermission();
+	// Turning reminders or due date notifications on is the moment to ask to send notifications.
+	if (values.defaultRemindersEnabled || values.dueNotificationsEnabled)
+		void ports.requestNotificationPermission();
 }

@@ -64,15 +64,23 @@ export function eventItem(event: CalendarEvent, settings: Settings | undefined):
 // Weekday numbers as Date.getDay() counts them, matching the stored day codes.
 const WEEKDAYS: Record<DayCode, number> = { Su: 0, M: 1, T: 2, W: 3, Th: 4, F: 5, Sa: 6 };
 
-// Repeats each set of office hours on its days of the week, on whichever of `dates` fall on those days.
+// Repeats each set of office hours on its days of the week, on whichever of `dates` fall on those days and
+// within the semester of its course. A semester without dates puts no limit on it. Dates are 'YYYY-MM-DD', so
+// they compare as text.
 export function officeHoursItems(
 	officeHours: OfficeHoursWithProfessor[],
 	dates: string[],
 ): CalendarItem[] {
 	return officeHours.flatMap((hours) => {
 		const weekdays = new Set(parseDays(hours.days ?? '').map((code) => WEEKDAYS[code]));
+		const semester = hours.course?.semester;
 		return dates
-			.filter((date) => weekdays.has(dayOfWeek(date)))
+			.filter(
+				(date) =>
+					weekdays.has(dayOfWeek(date)) &&
+					(!semester?.startDate || date >= semester.startDate) &&
+					(!semester?.endDate || date <= semester.endDate),
+			)
 			.map((date): CalendarItem => ({
 				key: `office-hours-${hours.id}-${date}`,
 				eventId: null,

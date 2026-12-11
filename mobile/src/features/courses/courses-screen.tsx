@@ -13,6 +13,7 @@ import { filterCourses, semestersQuery } from '@/db/queries';
 import { useQuery } from '@/db/use-query';
 import { useSyllabusPicker } from '@/features/upload';
 import { useSearch } from '@/hooks/use-search';
+import { useTutorialTap, useTutorialTarget } from '@/hooks/use-tutorial';
 import { plural } from '@/lib/plural';
 
 import { CourseCard } from './course-card';
@@ -40,6 +41,10 @@ export function CoursesScreen() {
 	const semester = semesters.find((item) => item.id === shownSemesterId) ?? semesters[0];
 	const courses = useSemesterCourses(semester?.id);
 	const search = useSearch();
+	// The first-time tour points at the course count and at the upload button, and ends when that is tapped.
+	const summaryTarget = useTutorialTarget('courses-summary');
+	const uploadTarget = useTutorialTarget('courses-upload');
+	const uploadTutorialTap = useTutorialTap('courses-upload');
 	const visible = filterCourses(courses, search.query);
 	const credits = courses.reduce((total, course) => total + (course.credits ?? 0), 0);
 	const filtered = search.query.trim().length > 0;
@@ -64,7 +69,10 @@ export function CoursesScreen() {
 			/>
 
 			<View className="gap-3">
-				<View className="flex-row flex-wrap items-center justify-between gap-2">
+				<View
+					ref={summaryTarget}
+					className="flex-row flex-wrap items-center justify-between gap-2"
+				>
 					<SemesterSwitcher
 						semesters={semesters}
 						selectedId={semester?.id}
@@ -131,10 +139,12 @@ export function CoursesScreen() {
 				</AppCard>
 			)}
 			<AppButton
+				ref={uploadTarget}
 				label={picking ? 'Opening files…' : 'Upload a syllabus'}
 				icon="plus"
 				disabled={picking || processing || saving}
 				onPress={async () => {
+					uploadTutorialTap();
 					if (await pick()) router.push('/upload');
 				}}
 			/>

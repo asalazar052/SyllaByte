@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { AppButton } from '@/components/ui/app-button';
 import { AppCard } from '@/components/ui/app-card';
 import { AppIcon } from '@/components/ui/app-icon';
 import { AppText } from '@/components/ui/app-text';
@@ -23,39 +22,75 @@ export function EditProfileScreen() {
 				backLabel="Back to settings"
 				onBack={() => goBackOr('/settings')}
 				title="Edit your profile."
-				description="A few details to make your semester feel like yours."
+				description="A few details to make your semester feel like yours. Changes are saved as you make them."
 			/>
 			{settings && <ProfileForm settings={settings} />}
 		</Screen>
 	);
 }
 
-// Starts from the saved profile and writes it back only on Save.
+function store(draft: ProfileDraft, saved: { current: string }) {
+	const values = profileValues(draft);
+	const key = JSON.stringify(values);
+	if (key === saved.current) return;
+	updateSettings(values);
+	saved.current = key;
+}
+
+// How long after the last keystroke the profile is saved.
+const SAVE_DELAY_MS = 400;
+
+type ProfileDraft = {
+	fullName: string;
+	preferredName: string;
+	institution: string;
+	studentId: string;
+	email: string;
+};
+
+const emailIsInvalid = (email: string) => email.trim() !== '' && !EMAIL.test(email.trim());
+
+// What to store for a draft. An email that isn't valid yet is left out, so the one saved stays until it is fixed.
+function profileValues(draft: ProfileDraft) {
+	return {
+		fullName: orNull(draft.fullName),
+		preferredName: orNull(draft.preferredName),
+		institution: orNull(draft.institution),
+		studentId: orNull(draft.studentId),
+		...(emailIsInvalid(draft.email) ? {} : { email: orNull(draft.email) }),
+	};
+}
+
+// Starts from the saved profile and writes each change back as it is made: a moment after typing stops, and when
+// the screen closes.
 function ProfileForm({ settings }: { settings: Settings }) {
-	const [draft, setDraft] = useState({
+	const [draft, setDraft] = useState<ProfileDraft>({
 		fullName: settings.fullName ?? '',
 		preferredName: settings.preferredName ?? '',
 		institution: settings.institution ?? '',
+		studentId: settings.studentId ?? '',
 		email: settings.email ?? '',
 	});
-	const [error, setError] = useState<string>();
+	const latest = useRef(draft);
+	// What was last stored, so a change that adds nothing isn't written again.
+	const saved = useRef(JSON.stringify(profileValues(draft)));
+	const error = emailIsInvalid(draft.email)
+		? "Enter a valid email address. It isn't saved until it is."
+		: undefined;
 
-	function update(key: keyof typeof draft, value: string) {
+	useEffect(() => {
+		latest.current = draft;
+		const timer = setTimeout(() => store(draft, saved), SAVE_DELAY_MS);
+		return () => clearTimeout(timer);
+	}, [draft]);
+
+	// Anything typed in the last moment before leaving is saved too.
+	useEffect(() => {
+		return () => store(latest.current, saved);
+	}, []);
+
+	function update(key: keyof ProfileDraft, value: string) {
 		setDraft((current) => ({ ...current, [key]: value }));
-	}
-
-	function save() {
-		if (draft.email.trim() && !EMAIL.test(draft.email.trim())) {
-			setError('Enter a valid email address.');
-			return;
-		}
-		updateSettings({
-			fullName: orNull(draft.fullName),
-			preferredName: orNull(draft.preferredName),
-			institution: orNull(draft.institution),
-			email: orNull(draft.email),
-		});
-		goBackOr('/settings');
 	}
 
 	return (
@@ -85,6 +120,13 @@ function ProfileForm({ settings }: { settings: Settings }) {
 					onChangeText={(text) => update('institution', text)}
 				/>
 				<TextField
+					label="ID"
+					value={draft.studentId}
+					onChangeText={(text) => update('studentId', text)}
+					autoCapitalize="characters"
+					maxLength={40}
+				/>
+				<TextField
 					label="Email address"
 					value={draft.email}
 					onChangeText={(text) => update('email', text)}
@@ -108,9 +150,6 @@ function ProfileForm({ settings }: { settings: Settings }) {
 					calendar.
 				</AppText>
 			</AppCard>
-			{/* Keeps the button at the bottom of a short screen. */}
-			<View className="flex-1" />
-			<AppButton label="Save changes" onPress={save} />
 		</>
 	);
 }

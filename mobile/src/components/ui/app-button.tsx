@@ -1,4 +1,5 @@
-import { Pressable } from 'react-native';
+import type { ComponentRef, Ref } from 'react';
+import { Pressable, type View } from 'react-native';
 import { twMerge } from 'tailwind-merge';
 
 import { AppIcon, type AppIconName } from './app-icon';
@@ -10,15 +11,18 @@ export function AppButton({
 	icon,
 	disabled = false,
 	variant = 'primary',
+	ref,
 }: {
 	label: string;
 	onPress: () => void;
 	icon?: AppIconName;
 	disabled?: boolean;
 	variant?: 'primary' | 'secondary' | 'tertiary';
+	ref?: Ref<ComponentRef<typeof View>>;
 }) {
 	return (
 		<Pressable
+			ref={ref}
 			accessibilityRole="button"
 			accessibilityState={{ disabled }}
 			disabled={disabled}

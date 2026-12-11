@@ -13,6 +13,8 @@ export type ItemReminder = {
 // The reminder settings that apply to every item without a reminder of its own.
 export type ReminderSettings = {
 	defaultRemindersEnabled: boolean;
+	// Whether items also notify at their own date and time.
+	dueNotificationsEnabled: boolean;
 	reminderDaysAhead: number;
 	reminderTime: number;
 };
@@ -84,4 +86,15 @@ export function reminderToFields(
 export function reminderFireTime(eventDate: string, { daysAhead, time }: ItemReminder) {
 	const date = addDays(eventDate, -daysAhead);
 	return { date, time, at: dateAtTime(date, time) };
+}
+
+// When an item goes off at its own time, on top of any reminder ahead of it. An item with a time goes off at
+// that time. One without goes off at the default reminder time, so it still gets a heads-up that day.
+export function dueFireTime(
+	eventDate: string,
+	startTime: number | null,
+	settings: ReminderSettings,
+) {
+	const time = startTime ?? settings.reminderTime;
+	return { date: eventDate, time, at: dateAtTime(eventDate, time) };
 }

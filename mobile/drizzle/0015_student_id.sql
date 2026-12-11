@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `student_id` text;

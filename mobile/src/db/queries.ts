@@ -27,6 +27,10 @@ export const settingsQuery = () =>
 export const currentSemesterQuery = () =>
 	db.query.semesters.findFirst({ orderBy: desc(semesters.id) });
 
+// One semester, or undefined once it has been deleted.
+export const semesterQuery = (id: number) =>
+	db.query.semesters.findFirst({ where: eq(semesters.id, id) });
+
 // Every semester, newest first, which is also the order currentSemesterQuery picks from.
 export const semestersQuery = () => db.query.semesters.findMany({ orderBy: desc(semesters.id) });
 
@@ -90,9 +94,12 @@ export const nextExamQuery = (from: string, courseId: number | null) =>
 		orderBy: [asc(events.date), asc(events.startTime)],
 	});
 
-// Every set of office hours, with its professor. The calendar repeats each one weekly.
+// Every set of office hours, with its professor and its course's semester. The calendar repeats each one weekly,
+// within that semester.
 export const allOfficeHoursQuery = () =>
-	db.query.officeHours.findMany({ with: { professor: true } });
+	db.query.officeHours.findMany({
+		with: { professor: true, course: { with: { semester: true } } },
+	});
 
 // Every uploaded file with the course it belongs to, newest semester first (files without one come last).
 export const filesQuery = () =>

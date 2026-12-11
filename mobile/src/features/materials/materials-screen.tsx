@@ -11,6 +11,7 @@ import { useCurrentSemester } from '@/db/hooks';
 import { savedMaterialsQuery } from '@/db/queries';
 import { useQuery } from '@/db/use-query';
 import { useSearch } from '@/hooks/use-search';
+import { useTutorialTarget } from '@/hooks/use-tutorial';
 import { normalizeSearch } from '@/lib/input';
 import { plural } from '@/lib/plural';
 
@@ -23,6 +24,9 @@ export function MaterialsScreen() {
 		semester?.id,
 	]);
 	const search = useSearch();
+	// The first-time tour points at the summary card and the type filters.
+	const summaryTarget = useTutorialTarget('materials-summary');
+	const filtersTarget = useTutorialTarget('materials-filters');
 	const [kind, setKind] = useState<MaterialKind | 'all'>('all');
 
 	const normalized = normalizeSearch(search.query);
@@ -56,7 +60,10 @@ export function MaterialsScreen() {
 				label="Search materials by title or course"
 			/>
 
-			<View className="flex-row items-center gap-3 rounded-2xl bg-[#E9EFF4] p-[15px]">
+			<View
+				ref={summaryTarget}
+				className="flex-row items-center gap-3 rounded-2xl bg-[#E9EFF4] p-[15px]"
+			>
 				<AppIcon name="materials" size={24} />
 				<View className="min-w-0 flex-1 gap-1">
 					<AppText className="font-inter-semibold text-[13px]">
@@ -70,6 +77,7 @@ export function MaterialsScreen() {
 			</View>
 
 			<View
+				ref={filtersTarget}
 				accessibilityRole="tablist"
 				accessibilityLabel="Material type"
 				className="flex-row flex-wrap gap-2"

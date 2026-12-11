@@ -30,10 +30,13 @@ export const settings = sqliteTable(
 		preferredName: text('preferred_name'),
 		email: text('email'),
 		institution: text('institution'),
-		reviewBeforeAdding: integer('review_before_adding', { mode: 'boolean' })
+		// The user's ID, such as a student number.
+		studentId: text('student_id'),
+		defaultRemindersEnabled: integer('default_reminders_enabled', { mode: 'boolean' })
 			.notNull()
 			.default(true),
-		defaultRemindersEnabled: integer('default_reminders_enabled', { mode: 'boolean' })
+		// Whether every item also notifies at its own date and time, on top of any reminder ahead of it.
+		dueNotificationsEnabled: integer('due_notifications_enabled', { mode: 'boolean' })
 			.notNull()
 			.default(true),
 		// Whole days before an item's due date.
